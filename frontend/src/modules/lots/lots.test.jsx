@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { today } from "@/lib/format";
 import * as authApi from "@/modules/auth/api";
+import * as collectionApi from "@/modules/collection/api";
 import * as customersApi from "@/modules/customers/api";
 import * as lotsApi from "@/modules/lots/api";
 import * as metersApi from "@/modules/meters/api";
@@ -11,6 +12,12 @@ import { makeCollector, makeUser, renderApp } from "@/test/render";
 
 vi.mock("@/modules/auth/api");
 vi.mock("@/modules/meters/api");
+vi.mock("@/modules/collection/api", async (original) => ({
+    collectionKeys: (await original()).collectionKeys,
+    getReadings: vi.fn(),
+    correctReading: vi.fn(),
+    getReceipt: vi.fn(),
+}));
 vi.mock("@/modules/customers/api", async (original) => ({
     customerKeys: (await original()).customerKeys,
     getCustomers: vi.fn(),
@@ -58,6 +65,7 @@ beforeEach(() => {
     subdivisionsApi.getSubdivisions.mockResolvedValue([{ id: 5, name: "Los Pinos", code: "LP", is_active: true }]);
     lotsApi.getLots.mockResolvedValue({ data: [emptyLot], meta: { current_page: 1, last_page: 1 } });
     lotsApi.getLot.mockResolvedValue(emptyLot);
+    collectionApi.getReadings.mockResolvedValue({ data: [], meta: { correctable_id: null } });
 });
 
 describe("lista de lotes", () => {
@@ -179,5 +187,35 @@ describe("ficha del lote", () => {
 
         expect(await screen.findByText("Completo")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Más acciones del lote" })).not.toBeInTheDocument();
+    });
+
+    it("muestra las lecturas y corrige la última sin pagos", async () => {
+        const reading = {
+            id: 41,
+            period: "2026-12-01",
+            status: "read",
+            previous_value: 120,
+            value: 130,
+            consumption: 10,
+            unread_reason: null,
+            note: null,
+            recorded_by: "Carlos",
+            charge: { total: "7.50", status: "pending", payment_id: null },
+        };
+        const paid = { ...reading, id: 40, period: "2026-11-01", charge: { total: "5.00", status: "paid", payment_id: 8 } };
+        lotsApi.getLot.mockResolvedValue(completeLot);
+        collectionApi.getReadings.mockResolvedValue({ data: [reading, paid], meta: { correctable_id: 41 } });
+        collectionApi.correctReading.mockResolvedValue(reading);
+        renderApp("/lots/9");
+
+        expect(await screen.findByRole("button", { name: "Recibo de Noviembre 2026" })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Corregir" }));
+        const input = await screen.findByLabelText("Lectura actual (m³)");
+        await userEvent.clear(input);
+        await userEvent.type(input, "131");
+        await userEvent.click(screen.getByRole("button", { name: "Guardar corrección" }));
+
+        expect(await screen.findByText("Lectura corregida")).toBeInTheDocument();
+        expect(collectionApi.correctReading).toHaveBeenCalledWith({ readingId: 41, value: "131", note: "" });
     });
 });

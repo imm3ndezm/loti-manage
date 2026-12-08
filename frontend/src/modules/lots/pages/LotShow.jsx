@@ -13,6 +13,8 @@ import QueryStatus from "@/components/ui/QueryStatus";
 import TextLink from "@/components/ui/TextLink";
 import { formatDate, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { collectionKeys } from "@/modules/collection/api";
+import ReadingHistory from "@/modules/collection/components/ReadingHistory";
 import { deleteLot, getLot, lotKeys } from "@/modules/lots/api";
 import LotForm from "@/modules/lots/components/LotForm";
 import { deleteMeter } from "@/modules/meters/api";
@@ -59,6 +61,7 @@ export default function LotShow() {
     const refresh = () => {
         queryClient.invalidateQueries({ queryKey: lotKeys.all });
         queryClient.invalidateQueries({ queryKey: subdivisionKeys.all });
+        queryClient.invalidateQueries({ queryKey: collectionKeys.all });
     };
 
     const remove = useMutation({
@@ -163,6 +166,18 @@ export default function LotShow() {
                     </div>
                 )}
             </Card>
+
+            {lot.meters.length > 0 && (
+                <section className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-lg font-semibold lg:text-base">Lecturas y cobros</h2>
+                        <TextLink to={`/collect/${lot.id}`} className="inline-flex min-h-12 items-center lg:min-h-0 lg:text-sm">
+                            Leer o cobrar
+                        </TextLink>
+                    </div>
+                    <ReadingHistory lot={lot} />
+                </section>
+            )}
 
             {lot.meters.length > 1 && (
                 <section className="space-y-3">

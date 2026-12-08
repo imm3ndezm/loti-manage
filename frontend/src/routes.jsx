@@ -10,6 +10,10 @@ import useAuth from "@/hooks/useAuth";
 import AccountSetup from "@/modules/auth/pages/AccountSetup";
 import Login from "@/modules/auth/pages/Login";
 import TwoFactorChallenge from "@/modules/auth/pages/TwoFactorChallenge";
+import CollectorRoute from "@/modules/collection/pages/CollectorRoute";
+import LotSearch from "@/modules/collection/pages/LotSearch";
+import LotVisit from "@/modules/collection/pages/LotVisit";
+import TodayPayments from "@/modules/collection/pages/TodayPayments";
 import CustomersIndex from "@/modules/customers/pages/CustomersIndex";
 import LotShow from "@/modules/lots/pages/LotShow";
 import LotsIndex from "@/modules/lots/pages/LotsIndex";
@@ -22,6 +26,9 @@ import UsersIndex from "@/modules/users/pages/UsersIndex";
 
 // Pantallas ya programadas. Las demás del menú muestran "Disponible próximamente".
 const PAGES = {
+    "/collect": <LotSearch />,
+    "/collect/route": <CollectorRoute />,
+    "/collect/today": <TodayPayments />,
     "/subdivisions": <SubdivisionsIndex />,
     "/lots": <LotsIndex />,
     "/customers": <CustomersIndex />,
@@ -32,6 +39,7 @@ const PAGES = {
 
 // Pantallas que se abren desde otra y no están en el menú.
 const INNER_PAGES = [
+    { path: "/collect/:lotId", roles: Object.values(ROLES), element: <LotVisit /> },
     { path: "/subdivisions/new", roles: [ROLES.ADMIN], element: <SubdivisionForm /> },
     { path: "/subdivisions/:subdivisionId", roles: [ROLES.ADMIN, ROLES.SUPERVISOR], element: <SubdivisionShow /> },
     { path: "/lots/:lotId", roles: [ROLES.ADMIN, ROLES.SUPERVISOR], element: <LotShow /> },
