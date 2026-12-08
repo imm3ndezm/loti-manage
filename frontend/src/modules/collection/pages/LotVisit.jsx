@@ -64,7 +64,10 @@ function Visit({ lotId }) {
     });
     const visit = query.data;
 
-    useEffect(() => window.scrollTo(0, 0), [step, payment]);
+    // Con llaves: en los navegadores nuevos scrollTo devuelve una promesa y React no la acepta.
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [step, payment]);
 
     if (payment) {
         return (

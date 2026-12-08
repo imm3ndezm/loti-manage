@@ -53,7 +53,7 @@ export default function ReadingForm({ lotId, reading, previous, carried, onSaved
                     autoComplete="off"
                     value={value}
                     onChange={(event) => setValue(maskInteger(event.target.value))}
-                    className="h-16 text-3xl font-semibold tabular-nums lg:h-16 lg:text-3xl"
+                    className="h-16! text-3xl! font-semibold tabular-nums"
                 />
             </FormField>
             {isLower && (

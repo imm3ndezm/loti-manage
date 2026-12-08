@@ -41,7 +41,7 @@ describe("menú por rol", () => {
         signIn(makeCollector());
         renderApp();
 
-        expect(await menuLabels()).toEqual(["Buscar lote", "Mi ruta", "Cobros de hoy", "Perfil"]);
+        expect(await menuLabels()).toEqual(["Buscar lote", "Mi ruta", "Cobros", "Perfil"]);
         expect(screen.queryByRole("button", { name: "Más" })).not.toBeInTheDocument();
     });
 

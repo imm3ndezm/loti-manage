@@ -21,7 +21,7 @@ const COLUMNS = [
         header: "Lote",
         primary: true,
         render: ({ lot }) => (
-            <TextLink to={`/collect/${lot.id}`} className="tabular-nums">
+            <TextLink to={`/collect/${lot.id}`} className="whitespace-nowrap tabular-nums">
                 {lot.code}
             </TextLink>
         ),

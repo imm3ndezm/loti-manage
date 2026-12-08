@@ -91,7 +91,7 @@ const click = async (name) => userEvent.click(await screen.findByRole("button", 
 
 beforeEach(() => {
     vi.clearAllMocks();
-    window.scrollTo = vi.fn();
+    window.scrollTo = vi.fn(() => Promise.resolve()); // como en Chrome
     authApi.getCurrentUser.mockResolvedValue(makeCollector());
     api.getVisit.mockResolvedValue(visit);
     api.getReceipt.mockResolvedValue(new Blob(["%PDF"]));

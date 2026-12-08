@@ -12,6 +12,13 @@ export default function CalculationStep({ visit, months, onMonthsChange, onNext,
 
     return (
         <div className="space-y-4">
+            {/* Arriba, para verlo sin desplazarse aunque deba muchos meses. */}
+            <Card>
+                <p className="text-base">Total a pagar</p>
+                <p aria-live="polite" className="text-4xl font-semibold tabular-nums">
+                    {formatMoney(totalCents(charges.slice(0, months), today) / 100)}
+                </p>
+            </Card>
             {charges.length > 1 && (
                 <p className="text-base">Elija hasta qué mes va a pagar. Siempre se empieza por el más antiguo.</p>
             )}
@@ -54,12 +61,6 @@ export default function CalculationStep({ visit, months, onMonthsChange, onNext,
                     );
                 })}
             </ul>
-            <Card>
-                <p className="text-base">Total a pagar</p>
-                <p aria-live="polite" className="text-4xl font-semibold tabular-nums">
-                    {formatMoney(totalCents(charges.slice(0, months), today) / 100)}
-                </p>
-            </Card>
             <ActionBar>
                 <Button variant="secondary" size="lg" onClick={onBack}>
                     Cobrar después

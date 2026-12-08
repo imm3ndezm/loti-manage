@@ -17,8 +17,8 @@ export default function ReadingProgress({ subdivisions }) {
                 {pending === 0 ? "No faltan lotes por leer este mes" : `${pendingText(pending)} este mes`}
             </p>
             <p className="text-base text-cool-steel-700">
-                {formatNumber(countLots(subdivisions, "read"))} leídos
-                {unread > 0 && `, ${formatNumber(unread)} que no se pudieron leer`}
+                Leídos: {formatNumber(countLots(subdivisions, "read"))}
+                {unread > 0 && `. No se pudieron leer: ${formatNumber(unread)}`}
             </p>
         </div>
     );

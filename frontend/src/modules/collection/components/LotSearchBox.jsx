@@ -43,7 +43,7 @@ export default function LotSearchBox() {
                 }))}
                 loading={isFetching || query.trim() !== search}
                 emptyMessage={isError ? "No se pudo buscar. Revise su conexión." : "Ningún lote coincide."}
-                className="h-14 pl-12 text-lg lg:h-14 lg:text-lg"
+                className="h-14! pl-12! text-lg!"
             />
         </div>
     );
