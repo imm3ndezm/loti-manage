@@ -42,6 +42,8 @@ class UserRequest extends FormRequest
             'username' => [...$presence, ...self::usernameRules(), Rule::unique('users')->ignore($target)],
             'email' => ['sometimes', 'nullable', 'string', 'email', 'max:255'],
             'role' => [...$presence, Rule::enum(Role::class)],
+            'subdivision_ids' => ['sometimes', 'array', 'max:500'],
+            'subdivision_ids.*' => ['integer', 'distinct', Rule::exists('subdivisions', 'id')],
             ...($target ? ['is_active' => ['sometimes', 'required', 'boolean']] : []),
         ];
     }

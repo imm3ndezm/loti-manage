@@ -5,6 +5,7 @@ import useIdleLogout from "@/hooks/useIdleLogout";
 import { isSessionError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
 import * as authApi from "@/modules/auth/api";
+import { COMPANY_KEY } from "@/modules/company/api";
 
 export const AuthContext = createContext(null);
 
@@ -36,7 +37,9 @@ export function AuthProvider({ children }) {
     const isLoggedIn = Boolean(user);
 
     const clear = useCallback(() => {
-        queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== USER_KEY[0] });
+        // El nombre y el logo de la empresa son públicos y el login los sigue mostrando.
+        const keep = [USER_KEY[0], COMPANY_KEY[0]];
+        queryClient.removeQueries({ predicate: ({ queryKey }) => !keep.includes(queryKey[0]) });
         queryClient.setQueryData(USER_KEY, null);
     }, [queryClient]);
 
@@ -62,7 +65,7 @@ export function AuthProvider({ children }) {
         await authApi.logout().catch(() => {});
         clear();
         toast.info("Sesión cerrada por inactividad", "Inicie sesión de nuevo.");
-    });
+    }, user?.idle_minutes);
 
     useEffect(() => {
         const onExpired = () => {

@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Usuarios de prueba para la computadora de desarrollo. Nunca se crean en producción.
+ * Datos de prueba para la computadora de desarrollo. Nunca se crean en producción.
  */
 class DatabaseSeeder extends Seeder
 {
@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
     public function run(CreateUser $createUser): void
     {
         if (! app()->environment('local', 'testing')) {
-            $this->command?->warn('Los usuarios de prueba solo se crean en el entorno local.');
+            $this->command?->warn('Los datos de prueba solo se crean en el entorno local.');
 
             return;
         }
@@ -33,5 +33,7 @@ class DatabaseSeeder extends Seeder
                 $createUser->handle(compact('name', 'username'), $role, self::PASSWORD, mustChangePassword: false);
             }
         }
+
+        $this->call(CatalogSeeder::class);
     }
 }

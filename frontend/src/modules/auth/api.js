@@ -1,6 +1,8 @@
 import api from "@/lib/api";
 
-export const getCurrentUser = () => api.get("/api/user").then((r) => r.data.data);
+/** Incluye idle_minutes: el tiempo sin actividad que eligió el administrador. */
+export const getCurrentUser = () =>
+    api.get("/api/user").then(({ data }) => ({ ...data.data, idle_minutes: data.idle_minutes }));
 
 /** Devuelve true si falta el segundo paso. */
 export async function login(credentials) {

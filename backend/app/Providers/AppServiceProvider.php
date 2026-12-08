@@ -2,7 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Customer;
+use App\Models\Lot;
+use App\Models\Meter;
+use App\Models\Setting;
+use App\Models\Subdivision;
+use App\Models\SubdivisionRate;
 use App\Models\User;
+use App\Services\Settings;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -17,12 +24,25 @@ use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->scoped(Settings::class);
+    }
+
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
 
         // La auditoría guarda "user" en lugar del nombre de la clase.
-        Relation::enforceMorphMap(['user' => User::class]);
+        Relation::enforceMorphMap([
+            'customer' => Customer::class,
+            'lot' => Lot::class,
+            'meter' => Meter::class,
+            'setting' => Setting::class,
+            'subdivision' => Subdivision::class,
+            'subdivision_rate' => SubdivisionRate::class,
+            'user' => User::class,
+        ]);
 
         // Bcrypt solo usa los primeros 72 bytes.
         Password::defaults(fn () => Password::min(10)->max(72));

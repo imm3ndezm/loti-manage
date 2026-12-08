@@ -1,6 +1,6 @@
 import { LogOut } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import Logo from "@/components/layout/Logo";
+import CompanyLogo from "@/components/layout/CompanyLogo";
 import IconButton from "@/components/ui/IconButton";
 import { findNavItem, navItemsFor } from "@/constants/navigation";
 import { ROLE_LABELS } from "@/constants/roles";
@@ -14,7 +14,7 @@ export default function Sidebar() {
     return (
         <aside className="fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-cool-steel-200 bg-white">
             <div className="flex h-14 shrink-0 items-center border-b border-cool-steel-200 px-4">
-                <Logo showName />
+                <CompanyLogo showName />
             </div>
             <nav aria-label="Menú principal" className="flex-1 overflow-y-auto py-2">
                 <ul>

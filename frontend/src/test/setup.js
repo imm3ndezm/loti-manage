@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { getCompany } from "@/modules/company/api";
+
+// Todas las pantallas muestran el logo de la empresa.
+vi.mock("@/modules/company/api", () => ({ COMPANY_KEY: ["company"], getCompany: vi.fn() }));
 
 // jsdom no trae estas funciones del navegador.
 globalThis.ResizeObserver ??= class {
@@ -25,6 +29,7 @@ export function setDesktop(isDesktop) {
 beforeEach(() => {
     setDesktop(true);
     localStorage.clear();
+    getCompany.mockResolvedValue({ name: "LotiManage", logo_url: null });
 });
 
 afterEach(cleanup);

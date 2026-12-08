@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplySessionLifetime;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/api/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->append(SecurityHeaders::class);
+        $middleware->append([SecurityHeaders::class, ApplySessionLifetime::class]);
         $middleware->statefulApi();
         $middleware->throttleApi();
         // Pantalla de React. Sin esto, Laravel busca una ruta "login" propia, que no existe, y falla.

@@ -1,11 +1,12 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import useIdleLogout, { IDLE_LIMIT } from "@/hooks/useIdleLogout";
+import useIdleLogout from "@/hooks/useIdleLogout";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 const MINUTE = 60_000;
+const IDLE_LIMIT = 120 * MINUTE;
 
 it("cierra la sesión a las 2 horas sin actividad, una sola vez", () => {
     const onIdle = vi.fn();
@@ -58,4 +59,19 @@ it("no hace nada sin sesión", () => {
     vi.advanceTimersByTime(IDLE_LIMIT * 2);
 
     expect(onIdle).not.toHaveBeenCalled();
+});
+
+it("usa el tiempo configurado y acepta cambios sin reiniciar el conteo", () => {
+    const onIdle = vi.fn();
+    const { rerender } = renderHook(({ minutes }) => useIdleLogout(true, onIdle, minutes), {
+        initialProps: { minutes: 60 },
+    });
+
+    vi.advanceTimersByTime(20 * MINUTE);
+    rerender({ minutes: 30 });
+    vi.advanceTimersByTime(9 * MINUTE);
+    expect(onIdle).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(MINUTE);
+    expect(onIdle).toHaveBeenCalledOnce();
 });

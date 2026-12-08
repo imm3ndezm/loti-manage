@@ -1,12 +1,14 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Button from "@/components/ui/Button";
+import CheckboxList from "@/components/ui/CheckboxList";
 import FormField from "@/components/ui/FormField";
 import Input from "@/components/ui/Input";
 import ModalActions from "@/components/ui/ModalActions";
 import Select from "@/components/ui/Select";
 import { ROLE_LABELS, ROLES } from "@/constants/roles";
 import { fieldErrors } from "@/lib/errors";
+import { getSubdivisions, subdivisionKeys } from "@/modules/subdivisions/api";
 import { createUser, updateUser, userKeys } from "@/modules/users/api";
 
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));
@@ -19,17 +21,26 @@ export default function UserForm({ user, isSelf = false, onSaved, onCancel }) {
         username: user?.username ?? "",
         email: user?.email ?? "",
         role: user?.role ?? ROLES.COLLECTOR,
+        subdivision_ids: user?.subdivisions?.map(({ id }) => id) ?? [],
+    });
+    const isCollector = values.role === ROLES.COLLECTOR;
+    const subdivisions = useQuery({
+        queryKey: subdivisionKeys.list,
+        queryFn: getSubdivisions,
+        enabled: isCollector,
     });
     const set = (field, value) => setValues((current) => ({ ...current, [field]: value }));
 
     const mutation = useMutation({
         mutationFn: () => {
-            const payload = { ...values, email: values.email || null };
+            const { subdivision_ids, ...rest } = values;
+            const payload = { ...rest, email: values.email || null, ...(isCollector && { subdivision_ids }) };
 
             return user ? updateUser({ id: user.id, ...payload }) : createUser(payload);
         },
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: userKeys.all });
+            queryClient.invalidateQueries({ queryKey: subdivisionKeys.all });
             onSaved(result);
         },
     });
@@ -76,6 +87,25 @@ export default function UserForm({ user, isSelf = false, onSaved, onCancel }) {
                     disabled={isSelf}
                 />
             </FormField>
+            {isCollector && (
+                <CheckboxList
+                    label="Lotificaciones asignadas"
+                    hint="El cobrador solo ve los lotes de estas lotificaciones."
+                    error={errors.subdivision_ids}
+                    options={(subdivisions.data ?? [])
+                        .filter(({ id, is_active }) => is_active || values.subdivision_ids.includes(id))
+                        .map(({ id, name, code }) => ({ value: id, label: `${name} (${code})` }))}
+                    value={values.subdivision_ids}
+                    onChange={(ids) => set("subdivision_ids", ids)}
+                    emptyMessage={
+                        subdivisions.isPending
+                            ? "Cargando lotificaciones…"
+                            : subdivisions.isError
+                              ? "No se pudieron cargar las lotificaciones."
+                              : "Todavía no hay lotificaciones."
+                    }
+                />
+            )}
             <ModalActions>
                 <Button variant="secondary" onClick={onCancel} disabled={mutation.isPending}>
                     Cancelar

@@ -87,6 +87,27 @@ Pest usa la base `loti_manage_testing`, separada de sus datos. Docker la crea la
 4. Con un usuario abierto en otro navegador, desactívelo: pierde la sesión en su siguiente acción.
 5. Reduzca la ventana: el menú lateral pasa a ser una barra inferior, como en el celular.
 
+## Cómo revisar la fase 2
+
+Si ya tenía la app instalada, agregue las tablas nuevas y los datos de prueba. No se borra nada:
+
+```powershell
+php backend/artisan migrate --seed
+```
+
+Los datos de prueba son dos lotificaciones: Los Pinos, con 35 lotes y asignada a `cobrador`, y Vista Hermosa, con 10 lotes.
+
+1. Como `admin`, en **Lotificaciones**, cree una con varias manzanas. Antes de guardar, la app muestra el total y los códigos de los lotes.
+2. En **Lotes**, abra uno. La app indica que faltan el propietario y el medidor: complételos desde su ficha.
+3. Registre un cambio de medidor: el anterior queda en el historial con su lectura final y el motivo.
+4. En la ficha de la lotificación, agregue una tarifa para el mes siguiente: la de este mes sigue vigente.
+5. Intente borrar una lotificación con clientes o medidores: la app no lo permite. Una con todos sus lotes vacíos sí se puede borrar.
+6. En **Configuración**, suba un logo y cambie el tiempo sin actividad.
+7. En **Usuarios**, edite un cobrador y asígnele lotificaciones.
+8. Como `supervisor`: puede editar lotes, medidores y clientes, pero solo ver lotificaciones y tarifas.
+
+Las pantallas del cobrador para buscar lotes son de la fase 3. Mientras tanto, las pruebas de Pest comprueban que la API solo le entrega sus lotificaciones.
+
 Las pantallas de otras fases dicen "Disponible próximamente".
 
 ## Producción

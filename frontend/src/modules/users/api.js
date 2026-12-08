@@ -1,12 +1,10 @@
 import api from "@/lib/api";
+import { withoutEmpty } from "@/lib/params";
 
 export const userKeys = {
     all: ["users"],
     list: (filters) => ["users", "list", filters],
 };
-
-/** Quita los filtros vacíos para no enviarlos. */
-const withoutEmpty = (params) => Object.fromEntries(Object.entries(params).filter(([, value]) => value !== ""));
 
 export const getUsers = (filters) =>
     api.get("/api/users", { params: withoutEmpty(filters) }).then((r) => r.data);
