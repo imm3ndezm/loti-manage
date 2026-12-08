@@ -33,6 +33,7 @@ class UserController extends Controller
         ]);
 
         $users = User::query()
+            ->with(['subdivisions' => fn ($query) => $query->orderBy('name')])
             ->when($filters['search'] ?? null, function ($query, string $search) {
                 $term = '%'.addcslashes($search, '%_\\').'%';
 
@@ -58,9 +59,10 @@ class UserController extends Controller
             Arr::only($data, ['name', 'username', 'email']),
             Role::from($data['role']),
             $password,
+            subdivisionIds: $data['subdivision_ids'] ?? [],
         );
 
-        return (new UserResource($user))
+        return (new UserResource($user->load('subdivisions')))
             ->additional(['temporary_password' => $password])
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
@@ -68,7 +70,9 @@ class UserController extends Controller
 
     public function update(UserRequest $request, User $user, UpdateUser $updateUser): UserResource
     {
-        return new UserResource($updateUser->handle($request->user(), $user, $request->validated()));
+        $user = $updateUser->handle($request->user(), $user, $request->validated());
+
+        return new UserResource($user->load('subdivisions'));
     }
 
     public function resetPassword(User $user, ResetUserPassword $resetPassword): JsonResponse

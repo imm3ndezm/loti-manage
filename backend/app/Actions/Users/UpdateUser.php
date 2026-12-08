@@ -12,7 +12,10 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateUser
 {
-    public function __construct(private UserSessions $sessions) {}
+    public function __construct(
+        private UserSessions $sessions,
+        private AssignSubdivisions $assignSubdivisions,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data
@@ -46,6 +49,7 @@ class UpdateUser
             }
 
             $user->save();
+            $this->assignSubdivisions->handle($user, $data['subdivision_ids'] ?? null);
 
             if ($accessChanged) {
                 $this->sessions->revoke($user);

@@ -17,3 +17,11 @@ function twoFactorCode(User $user): string
         Fortify::currentEncrypter()->decrypt($user->two_factor_secret)
     );
 }
+
+/**
+ * Administrador o supervisor listo para usar la app.
+ */
+function officeUser(string $role = 'admin'): User
+{
+    return User::factory()->{$role}()->withTwoFactor()->create();
+}

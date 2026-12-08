@@ -27,6 +27,7 @@ class UserResource extends JsonResource
             'two_factor_enabled' => $this->hasEnabledTwoFactorAuthentication(),
             'two_factor_required' => $this->role->requiresTwoFactor(),
             'last_login_at' => $this->last_login_at?->toIso8601String(),
+            'subdivisions' => $this->whenLoaded('subdivisions', fn () => $this->subdivisions->map->only(['id', 'name', 'code'])),
         ];
     }
 }

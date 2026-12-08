@@ -2,9 +2,8 @@
 
 namespace App\Observers;
 
-use App\Models\AuditLog;
+use App\Services\AuditRecorder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * Guarda en la auditoría quién cambió qué, con el valor anterior y el nuevo.
@@ -16,6 +15,8 @@ class AuditObserver
     private const IGNORED = ['id', 'created_at', 'updated_at', 'last_login_at'];
 
     private const REDACTED = '[oculto]';
+
+    public function __construct(private AuditRecorder $recorder) {}
 
     public function created(Model $model): void
     {
@@ -48,19 +49,7 @@ class AuditObserver
             return;
         }
 
-        $fromRequest = ! app()->runningInConsole() || app()->runningUnitTests();
-
-        $log = new AuditLog([
-            'user_id' => Auth::id(),
-            'action' => $action,
-            'old_values' => $old ?: null,
-            'new_values' => $new ?: null,
-            'ip_address' => $fromRequest ? request()->ip() : null,
-            'user_agent' => $fromRequest ? request()->userAgent() : null,
-        ]);
-
-        $log->auditable()->associate($model);
-        $log->save();
+        $this->recorder->record($model, $action, $old, $new);
     }
 
     /**
