@@ -43,10 +43,16 @@ class ChangeMeter
      */
     private function ensureValid(?Meter $current, array $data): void
     {
+        $last = $current?->readings()->whereNotNull('value')->orderByDesc('period')->first();
+        $previous = $last?->value ?? $current?->initial_reading;
+
         $errors = match (true) {
             $current === null => ['serial_number' => 'Este lote no tiene medidor. Regístrelo primero.'],
-            $data['final_reading'] < $current->initial_reading => [
-                'final_reading' => 'Ingrese una lectura igual o mayor que '.number_format($current->initial_reading).', la inicial de ese medidor.',
+            $data['final_reading'] < $previous => [
+                'final_reading' => 'Ingrese una lectura igual o mayor que '.number_format($previous).', '.($last ? 'la última' : 'la inicial').' de ese medidor.',
+            ],
+            $last && CarbonImmutable::parse($data['changed_at'])->lt($last->recorded_at->startOfDay()) => [
+                'changed_at' => 'La fecha no puede ser anterior a la última lectura, del '.$last->recorded_at->format('d/m/Y').'.',
             ],
             CarbonImmutable::parse($data['changed_at'])->lt($current->installed_at) => [
                 'changed_at' => 'La fecha no puede ser anterior a la instalación del medidor actual.',

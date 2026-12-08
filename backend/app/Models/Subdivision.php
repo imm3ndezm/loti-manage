@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Observers\AuditObserver;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\SubdivisionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -75,6 +76,19 @@ class Subdivision extends Model
             ->where('effective_from', '<=', $month->copy()->startOfMonth()->toDateString())
             ->orderByDesc('effective_from')
             ->first();
+    }
+
+    /**
+     * Fecha límite de un cobro creado ese día. Si la del mes ya pasó, es la del mes siguiente.
+     */
+    public function dueDateFrom(CarbonImmutable $date): CarbonImmutable
+    {
+        // Si el mes no tiene ese día, es el último.
+        $in = fn (CarbonImmutable $month) => $month->setDay(min($this->payment_due_day ?? 31, $month->daysInMonth));
+
+        $dueDate = $in($date->startOfMonth());
+
+        return $dueDate->lt($date) ? $in($date->startOfMonth()->addMonth()) : $dueDate;
     }
 
     public function collectors(): BelongsToMany

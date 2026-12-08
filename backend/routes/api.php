@@ -1,13 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CurrentUserController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MeterController;
+use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\SubdivisionController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\VisitController;
 use App\Http\Middleware\EnsureAccountIsReady;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +27,18 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
         // Cada cobrador recibe solo lo de sus lotificaciones asignadas.
         Route::apiResource('subdivisions', SubdivisionController::class)->only(['index', 'show']);
         Route::apiResource('lots', LotController::class)->only(['index', 'show']);
+
+        Route::get('lots/{lot}/visit', [VisitController::class, 'show']);
+        Route::get('lots/{lot}/readings', [VisitController::class, 'readings']);
+        Route::post('lots/{lot}/readings', [VisitController::class, 'storeReading']);
+        Route::post('lots/{lot}/unread-reports', [VisitController::class, 'reportUnread']);
+        Route::patch('readings/{reading}', [VisitController::class, 'correctReading']);
+        Route::post('lots/{lot}/payments', [PaymentController::class, 'store']);
+        Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt']);
+
+        Route::get('collection/round', [CollectionController::class, 'round']);
+        Route::get('collection/lots', [CollectionController::class, 'lots']);
+        Route::get('collection/today', [CollectionController::class, 'today']);
 
         Route::middleware('role:admin,supervisor')->group(function () {
             Route::post('subdivisions/{subdivision}/lots', [SubdivisionController::class, 'addLots']);

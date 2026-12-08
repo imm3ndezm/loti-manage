@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Charge;
 use App\Models\Customer;
 use App\Models\Lot;
+use App\Models\LotAlert;
 use App\Models\Meter;
+use App\Models\Payment;
+use App\Models\Reading;
 use App\Models\Setting;
 use App\Models\Subdivision;
 use App\Models\SubdivisionRate;
@@ -35,9 +39,13 @@ class AppServiceProvider extends ServiceProvider
 
         // La auditoría guarda "user" en lugar del nombre de la clase.
         Relation::enforceMorphMap([
+            'charge' => Charge::class,
             'customer' => Customer::class,
             'lot' => Lot::class,
+            'lot_alert' => LotAlert::class,
             'meter' => Meter::class,
+            'payment' => Payment::class,
+            'reading' => Reading::class,
             'setting' => Setting::class,
             'subdivision' => Subdivision::class,
             'subdivision_rate' => SubdivisionRate::class,
