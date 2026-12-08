@@ -1,0 +1,26 @@
+# Solo PostgreSQL. Laravel y Vite corren en la computadora, fuera de Docker.
+name: loti-manage-db
+
+services:
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?Defina DB_DATABASE en database/.env}
+      POSTGRES_USER: ${DB_USERNAME:?Defina DB_USERNAME en database/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en database/.env}
+      TZ: America/El_Salvador
+    ports:
+      # Solo accesible desde esta computadora.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
