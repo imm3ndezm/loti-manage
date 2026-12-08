@@ -25,7 +25,7 @@ import Pagination from "@/components/ui/Pagination";
 import Select from "@/components/ui/Select";
 import Skeleton from "@/components/ui/Skeleton";
 import Table from "@/components/ui/Table";
-import { ROLE_LABELS } from "@/constants/roles";
+import { ROLE_LABELS, ROLES } from "@/constants/roles";
 import useAuth from "@/hooks/useAuth";
 import useDebounce from "@/hooks/useDebounce";
 import { formatDateTime } from "@/lib/format";
@@ -75,7 +75,20 @@ const COLUMNS = [
             </div>
         ),
     },
-    { key: "role", header: "Rol", render: (user) => ROLE_LABELS[user.role] },
+    {
+        key: "role",
+        header: "Rol",
+        render: (user) => (
+            <div>
+                <p>{ROLE_LABELS[user.role]}</p>
+                {user.role === ROLES.COLLECTOR && (
+                    <p className="text-xs text-cool-steel-600">
+                        {user.subdivisions?.map(({ code }) => code).join(", ") || "Sin lotificaciones"}
+                    </p>
+                )}
+            </div>
+        ),
+    },
     {
         key: "is_active",
         header: "Estado",

@@ -2,10 +2,15 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as authApi from "@/modules/auth/api";
+import * as subdivisionsApi from "@/modules/subdivisions/api";
 import * as usersApi from "@/modules/users/api";
 import { httpError, makeCollector, makeUser, renderApp } from "@/test/render";
 
 vi.mock("@/modules/auth/api");
+vi.mock("@/modules/subdivisions/api", async (original) => ({
+    subdivisionKeys: (await original()).subdivisionKeys,
+    getSubdivisions: vi.fn(),
+}));
 vi.mock("@/modules/users/api", async (original) => {
     const actual = await original();
 
@@ -21,6 +26,10 @@ vi.mock("@/modules/users/api", async (original) => {
 
 beforeEach(() => {
     authApi.getCurrentUser.mockResolvedValue(makeUser());
+    subdivisionsApi.getSubdivisions.mockResolvedValue([
+        { id: 5, name: "Los Pinos", code: "LP", is_active: true },
+        { id: 6, name: "Cerrada", code: "CE", is_active: false },
+    ]);
     usersApi.getUsers.mockResolvedValue({
         data: [makeUser(), makeCollector()],
         meta: { current_page: 1, last_page: 1 },
@@ -41,6 +50,8 @@ describe("usuarios", () => {
         await userEvent.click(await screen.findByRole("button", { name: "Nuevo usuario" }));
         await userEvent.type(await screen.findByLabelText("Nombre completo"), "Nuevo Cobrador");
         await userEvent.type(screen.getByLabelText("Usuario"), "nuevo");
+        await userEvent.click(await screen.findByRole("checkbox", { name: "Los Pinos (LP)" }));
+        expect(screen.queryByRole("checkbox", { name: "Cerrada (CE)" })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole("button", { name: "Crear usuario" }));
 
         expect(await screen.findByTestId("temporary-password")).toHaveTextContent("Temporal2345");
@@ -49,6 +60,7 @@ describe("usuarios", () => {
             username: "nuevo",
             email: null,
             role: "collector",
+            subdivision_ids: [5],
         });
     });
 

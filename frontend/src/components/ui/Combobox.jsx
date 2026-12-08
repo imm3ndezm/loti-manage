@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 /**
  * Buscador con resultados mientras se escribe. Quien lo usa filtra u obtiene las opciones.
  *
- * options: [{ value, label }]
+ * options: [{ value, label, detail }]. "detail" es una segunda línea opcional.
  */
 export default function Combobox({
     value,
@@ -47,7 +47,12 @@ export default function Combobox({
             >
                 {options.map((option) => (
                     <ComboboxOption key={option.value} value={option} className={floatingOption}>
-                        {option.label}
+                        <span className="min-w-0">
+                            {option.label}
+                            {option.detail && (
+                                <span className="block text-sm text-cool-steel-600 lg:text-xs">{option.detail}</span>
+                            )}
+                        </span>
                     </ComboboxOption>
                 ))}
                 {options.length === 0 && query !== "" && (

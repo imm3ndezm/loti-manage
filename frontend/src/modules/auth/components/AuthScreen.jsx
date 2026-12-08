@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import Logo from "@/components/layout/Logo";
+import CompanyLogo from "@/components/layout/CompanyLogo";
 import OfflineBanner from "@/components/layout/OfflineBanner";
 import Card from "@/components/ui/Card";
 
@@ -13,7 +13,7 @@ export default function AuthScreen({ title, description, children }) {
         <div className="min-h-dvh">
             <OfflineBanner />
             <main className="mx-auto flex max-w-md flex-col items-center gap-6 px-4 py-10 sm:py-16">
-                <Logo size="lg" />
+                <CompanyLogo size="lg" />
                 <div className="space-y-1 text-center">
                     <h1 className="text-xl font-semibold">{title}</h1>
                     {description && <p className="text-base text-cool-steel-700">{description}</p>}

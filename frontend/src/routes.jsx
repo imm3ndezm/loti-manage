@@ -5,18 +5,37 @@ import Forbidden from "@/components/layout/Forbidden";
 import NotFound from "@/components/layout/NotFound";
 import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import { HOME_BY_ROLE, NAV_ITEMS } from "@/constants/navigation";
+import { ROLES } from "@/constants/roles";
 import useAuth from "@/hooks/useAuth";
 import AccountSetup from "@/modules/auth/pages/AccountSetup";
 import Login from "@/modules/auth/pages/Login";
 import TwoFactorChallenge from "@/modules/auth/pages/TwoFactorChallenge";
+import CustomersIndex from "@/modules/customers/pages/CustomersIndex";
+import LotShow from "@/modules/lots/pages/LotShow";
+import LotsIndex from "@/modules/lots/pages/LotsIndex";
 import Profile from "@/modules/profile/pages/Profile";
+import Settings from "@/modules/settings/pages/Settings";
+import SubdivisionForm from "@/modules/subdivisions/pages/SubdivisionForm";
+import SubdivisionShow from "@/modules/subdivisions/pages/SubdivisionShow";
+import SubdivisionsIndex from "@/modules/subdivisions/pages/SubdivisionsIndex";
 import UsersIndex from "@/modules/users/pages/UsersIndex";
 
 // Pantallas ya programadas. Las demás del menú muestran "Disponible próximamente".
 const PAGES = {
+    "/subdivisions": <SubdivisionsIndex />,
+    "/lots": <LotsIndex />,
+    "/customers": <CustomersIndex />,
+    "/settings": <Settings />,
     "/users": <UsersIndex />,
     "/profile": <Profile />,
 };
+
+// Pantallas que se abren desde otra y no están en el menú.
+const INNER_PAGES = [
+    { path: "/subdivisions/new", roles: [ROLES.ADMIN], element: <SubdivisionForm /> },
+    { path: "/subdivisions/:subdivisionId", roles: [ROLES.ADMIN, ROLES.SUPERVISOR], element: <SubdivisionShow /> },
+    { path: "/lots/:lotId", roles: [ROLES.ADMIN, ROLES.SUPERVISOR], element: <LotShow /> },
+];
 
 function Home() {
     const { user } = useAuth();
@@ -37,6 +56,11 @@ export default function AppRoutes() {
                     {NAV_ITEMS.map(({ path, roles }) => (
                         <Route key={path} element={<ProtectedRoute roles={roles} />}>
                             <Route path={path} element={PAGES[path] ?? <ComingSoon />} />
+                        </Route>
+                    ))}
+                    {INNER_PAGES.map(({ path, roles, element }) => (
+                        <Route key={path} element={<ProtectedRoute roles={roles} />}>
+                            <Route path={path} element={element} />
                         </Route>
                     ))}
                     <Route path="/forbidden" element={<Forbidden />} />

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export const IDLE_LIMIT = 2 * 60 * 60 * 1000;
+const DEFAULT_MINUTES = 120;
 
 const STORAGE_KEY = "loti-manage:last-activity";
 const CHECK_EVERY = 30_000;
@@ -8,15 +8,18 @@ const SAVE_EVERY = 5_000;
 const EVENTS = ["pointerdown", "keydown", "touchstart"];
 
 /**
- * Cierra la sesión tras 2 horas sin clics, teclas ni toques.
+ * Cierra la sesión tras los minutos indicados sin clics, teclas ni toques.
  *
  * La hora de la última actividad se comparte entre pestañas: usar una mantiene abiertas las demás.
  */
-export default function useIdleLogout(enabled, onIdle) {
+export default function useIdleLogout(enabled, onIdle, minutes = DEFAULT_MINUTES) {
     const onIdleRef = useRef(onIdle);
+    const limitRef = useRef(null);
 
     useEffect(() => {
         onIdleRef.current = onIdle;
+        // Si el administrador cambia el tiempo, aplica sin reiniciar el conteo.
+        limitRef.current = minutes * 60_000;
     });
 
     useEffect(() => {
@@ -43,7 +46,7 @@ export default function useIdleLogout(enabled, onIdle) {
         };
 
         const check = () => {
-            if (!fired && Date.now() - lastActivity() >= IDLE_LIMIT) {
+            if (!fired && Date.now() - lastActivity() >= limitRef.current) {
                 fired = true;
                 onIdleRef.current();
             }
@@ -51,7 +54,7 @@ export default function useIdleLogout(enabled, onIdle) {
             return fired;
         };
 
-        // Se revisa antes de guardar: el primer clic después de 2 horas no debe revivir la sesión.
+        // Se revisa antes de guardar: el primer clic después del límite no debe revivir la sesión.
         const onActivity = () => {
             if (!check() && Date.now() - last >= SAVE_EVERY) save();
         };
