@@ -1,2 +1,2 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Detecta los archivos de texto y los guarda con saltos de línea LF.
+* text=auto eol=lf

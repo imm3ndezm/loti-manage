@@ -1,0 +1,99 @@
+# LotiManage
+
+Sistema web para cobrar el consumo de agua por lote en lotificaciones.
+
+| Carpeta | Contenido |
+|---|---|
+| `backend/` | API en Laravel 13. Las migraciones están en `backend/database/`. |
+| `frontend/` | Pantallas en React con Vite. |
+| `database/` | PostgreSQL en Docker. |
+
+La app usa un solo dominio: lo que empieza con `/api` va a Laravel y el resto a React.
+
+## Requisitos
+
+- PHP 8.4 o más con las extensiones `pdo_pgsql`, `intl`, `gd` y `zip`
+- Composer 2
+- Node 22.22, 24.15 o 26, o más reciente
+- Docker Desktop, solo para PostgreSQL
+
+## Instalar por primera vez
+
+Comandos para PowerShell, en la carpeta del proyecto:
+
+```powershell
+Copy-Item database/.env.example database/.env
+Copy-Item backend/.env.example backend/.env
+```
+
+Ponga la misma `DB_PASSWORD` en los dos archivos `.env` **antes** de crear la base de datos. Luego:
+
+```powershell
+docker compose --project-directory database up -d --wait
+composer --working-dir=backend install
+php backend/artisan key:generate
+php backend/artisan migrate --seed
+npm --prefix frontend install
+```
+
+## Usar la app
+
+Con Docker Desktop abierto, en dos terminales:
+
+```powershell
+php backend/artisan serve
+```
+
+```powershell
+npm --prefix frontend run dev
+```
+
+Abra <http://localhost:5173>. PostgreSQL arranca solo con Docker Desktop.
+
+### Usuarios de prueba
+
+`migrate --seed` los crea solo en el entorno local. La contraseña de los tres es `loti-prueba-local`.
+
+| Usuario | Rol | Al entrar |
+|---|---|---|
+| `admin` | Administrador | Configura los dos pasos |
+| `supervisor` | Supervisor | Configura los dos pasos |
+| `cobrador` | Cobrador | Entra directo |
+
+Para los dos pasos necesita una app autenticadora en su teléfono, como Google Authenticator.
+
+### Crear un administrador
+
+Sirve para el primer administrador en producción, o si el único administrador perdió su teléfono y sus códigos:
+
+```powershell
+php backend/artisan app:create-admin
+```
+
+## Pruebas
+
+```powershell
+composer --working-dir=backend test
+npm --prefix frontend test
+```
+
+Pest usa la base `loti_manage_testing`, separada de sus datos. Docker la crea la primera vez que arranca.
+
+## Cómo revisar la fase 1
+
+1. Entre como `cobrador`: ve solo Buscar lote, Mi ruta, Cobros de hoy y Perfil. Si escribe `/users` en la dirección, la app no lo deja entrar.
+2. Entre como `admin`: no puede usar la app hasta configurar los dos pasos. Guarde los códigos de recuperación.
+3. En **Usuarios**, cree uno. La contraseña temporal se muestra una sola vez y debe cambiarse al entrar.
+4. Con un usuario abierto en otro navegador, desactívelo: pierde la sesión en su siguiente acción.
+5. Reduzca la ventana: el menú lateral pasa a ser una barra inferior, como en el celular.
+
+Las pantallas de otras fases dicen "Disponible próximamente".
+
+## Producción
+
+El despliegue completo es parte de la fase 6. Lo que ya se sabe:
+
+- En `backend/.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` con `https://`, `SESSION_SECURE_COOKIE=true` y `SANCTUM_STATEFUL_DOMAINS` con el dominio real.
+- `npm --prefix frontend run build` genera las pantallas en `frontend/dist`. El servidor entrega esos archivos, responde `index.html` en cualquier otra ruta y envía `/api` a Laravel.
+- Si hay un proxy delante de Laravel, hay que configurar `trustProxies` en `backend/bootstrap/app.php` con la dirección de ese proxy. Sin eso, la auditoría y los límites de intentos ven la IP del proxy, no la del usuario.
+- El servidor debe enviar con las pantallas las cabeceras de seguridad de `frontend/vite.config.js`.
