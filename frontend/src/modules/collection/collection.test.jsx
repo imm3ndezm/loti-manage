@@ -241,6 +241,21 @@ describe("visita", () => {
         expect(api.saveReading).toHaveBeenCalledWith({ lotId: 9, value: "90", note: "Al revés" });
     });
 
+    it("muestra lo guardado si otra persona ya leyó el lote", async () => {
+        api.saveReading.mockImplementation(async () => {
+            api.getVisit.mockResolvedValue({ ...readVisit, can_correct: false });
+            throw httpError(422, { errors: { value: ["Este lote ya tiene la lectura de este mes."] } });
+        });
+        renderApp("/collect/9");
+
+        await click("Ingresar lectura");
+        await userEvent.type(screen.getByLabelText("Lectura actual (m³)"), "135");
+        await click("Guardar lectura");
+
+        expect(await screen.findByText("Lectura de diciembre 2026")).toBeInTheDocument();
+        expect(await screen.findByText("Este lote ya tiene la lectura de este mes.")).toBeInTheDocument();
+    });
+
     it("reporta un medidor que no se pudo leer", async () => {
         api.reportUnread.mockImplementation(async () => {
             api.getVisit.mockResolvedValue({ ...visit, reading: { id: 4, status: "unread", unread_reason: "other", note: "Perro" } });
@@ -318,6 +333,16 @@ describe("listas", () => {
 
         expect(await screen.findByText("Por leer", { selector: "span.inline-flex" })).toBeInTheDocument();
         expect(api.getCollectionLots).toHaveBeenCalledWith({ subdivision_id: "", reading: "pending", page: 1 });
+    });
+
+    it("la ruta vuelve a la última página que existe", async () => {
+        api.getCollectionLots.mockImplementation(async ({ page }) =>
+            page === 2 ? { data: [], meta: { current_page: 2, last_page: 1 } } : { data: [listLot], meta },
+        );
+        renderApp("/collect/route?page=2");
+
+        expect(await screen.findByRole("link", { name: /LP-A-2/ })).toBeInTheDocument();
+        expect(screen.queryByText("No quedan lotes por leer.")).not.toBeInTheDocument();
     });
 
     it("muestra los cobros de hoy y comparte su recibo", async () => {

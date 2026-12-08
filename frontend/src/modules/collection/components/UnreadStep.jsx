@@ -12,7 +12,7 @@ import ActionBar from "@/modules/collection/components/ActionBar";
 import { UNREAD_REASONS } from "@/modules/collection/constants";
 
 /** El medidor no se pudo leer: no hay cobro este mes y el lote queda en alerta. */
-export default function UnreadStep({ visit, onSaved, onBack }) {
+export default function UnreadStep({ visit, onSaved, onRejected, onBack }) {
     const isOnline = useOnline();
     const [reason, setReason] = useState(null);
     const [note, setNote] = useState("");
@@ -20,6 +20,7 @@ export default function UnreadStep({ visit, onSaved, onBack }) {
     const mutation = useMutation({
         mutationFn: () => reportUnread({ lotId: visit.lot.id, reason, note }),
         onSuccess: onSaved,
+        onError: onRejected,
     });
     const errors = fieldErrors(mutation.error);
 

@@ -15,7 +15,7 @@ import { correctReading, saveReading } from "@/modules/collection/api";
  * "carried" es el consumo de medidores ya retirados; si no se conoce, no se muestra el consumo.
  * "actions" recibe si se está guardando y devuelve los botones.
  */
-export default function ReadingForm({ lotId, reading, previous, carried, onSaved, actions }) {
+export default function ReadingForm({ lotId, reading, previous, carried, onSaved, onRejected, actions }) {
     const [value, setValue] = useState(String(reading?.value ?? ""));
     const [note, setNote] = useState(reading?.note ?? "");
 
@@ -29,6 +29,7 @@ export default function ReadingForm({ lotId, reading, previous, carried, onSaved
             return reading ? correctReading({ readingId: reading.id, ...values }) : saveReading({ lotId, ...values });
         },
         onSuccess: onSaved,
+        onError: onRejected,
     });
     const errors = fieldErrors(mutation.error);
 

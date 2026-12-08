@@ -31,7 +31,6 @@ export default function CalculationStep({ visit, months, onMonthsChange, onNext,
                             <label className="flex min-h-12 cursor-pointer gap-3 rounded-md border border-cool-steel-200 bg-white p-4 text-base has-checked:border-pale-sky-600">
                                 <input
                                     type="checkbox"
-                                    aria-label={formatMonth(charge.period)}
                                     checked={index < months}
                                     // El primero siempre se paga; quitar uno quita también los siguientes.
                                     disabled={index === 0}

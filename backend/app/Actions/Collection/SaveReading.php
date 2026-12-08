@@ -30,6 +30,11 @@ class SaveReading
             $period = CarbonImmutable::today()->startOfMonth();
             $reading = $lot->readings()->firstOrNew(['period' => $period->toDateString()]);
 
+            // El mismo envío, repetido porque falló la señal.
+            if ($reading->exists && $reading->value === $value && $reading->recorded_by === Auth::id()) {
+                return $reading;
+            }
+
             if ($reading->exists && $reading->isRead()) {
                 throw ValidationException::withMessages(['value' => 'Este lote ya tiene la lectura de este mes.']);
             }

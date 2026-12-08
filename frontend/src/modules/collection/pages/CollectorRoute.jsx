@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CircleCheck } from "lucide-react";
+import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import EmptyState from "@/components/ui/EmptyState";
 import Pagination from "@/components/ui/Pagination";
@@ -39,6 +40,13 @@ export default function CollectorRoute() {
     const subdivisions = round.data ?? [];
     const selected = subdivisions.filter(({ id }) => subdivision === "" || String(id) === subdivision);
     const lots = query.data?.data;
+    const lastPage = query.data?.meta.last_page;
+
+    // Al leer el último lote de una página, esa página deja de existir.
+    const isPastEnd = !query.isPlaceholderData && filters.page > lastPage;
+    useEffect(() => {
+        if (isPastEnd) setParams({ subdivision, reading, page: lastPage }, { replace: true });
+    }, [isPastEnd, lastPage, reading, setParams, subdivision]);
 
     return (
         <div className="mx-auto max-w-xl space-y-4">
@@ -63,7 +71,7 @@ export default function CollectorRoute() {
                 />
             </div>
             <QueryStatus query={query} loadingLabel="Cargando ruta" errorMessage="No se pudo cargar la ruta." />
-            {lots?.length === 0 && <EmptyState icon={CircleCheck} message={EMPTY_MESSAGES[reading]} />}
+            {lots?.length === 0 && !isPastEnd && <EmptyState icon={CircleCheck} message={EMPTY_MESSAGES[reading]} />}
             {lots?.length > 0 && (
                 <>
                     <LotList lots={lots} />

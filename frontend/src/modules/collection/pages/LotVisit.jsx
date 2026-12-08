@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CloudOff } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import QueryStatus from "@/components/ui/QueryStatus";
 import TextLink from "@/components/ui/TextLink";
 import { cn } from "@/lib/cn";
+import { errorMessage, isValidationError } from "@/lib/errors";
 import { fade } from "@/lib/motion";
 import { toast } from "@/lib/toast";
 import { collectionKeys, getVisit } from "@/modules/collection/api";
@@ -21,12 +22,18 @@ import UnreadStep from "@/modules/collection/components/UnreadStep";
 const STEPS = { details: "Datos", reading: "Lectura", calculation: "Cálculo", payment: "Cobro", receipt: "Recibo" };
 
 function StepHeader({ code, step }) {
+    const heading = useRef(null);
     const names = Object.keys(STEPS);
     // "No se pudo leer" es parte del paso de lectura.
     const current = names.indexOf(step === "unread" ? "reading" : step);
 
+    // Al cambiar de paso, el lector de pantalla sigue desde aquí, salvo que el paso ya enfoque su campo.
+    useEffect(() => {
+        if (document.activeElement === document.body) heading.current.focus({ preventScroll: true });
+    }, [step]);
+
     return (
-        <div className="space-y-2">
+        <div ref={heading} tabIndex={-1} className="space-y-2 outline-none">
             <div className="flex items-baseline justify-between gap-2">
                 <h2 className="min-w-0 text-2xl font-semibold break-words tabular-nums">{code}</h2>
                 <p className="shrink-0 text-base text-cool-steel-700">
@@ -109,6 +116,19 @@ function Visit({ lotId }) {
         openStep(next);
     };
 
+    // Si otra persona ya registró este mes, se muestra lo que hay en vez del formulario.
+    const onRejected = async (error) => {
+        if (!isValidationError(error)) return;
+
+        await refresh();
+        const { reading } = queryClient.getQueryData(collectionKeys.visit(lotId));
+
+        if (reading?.id !== visit.reading?.id || reading?.status !== visit.reading?.status) {
+            toast.error(errorMessage(error));
+            back();
+        }
+    };
+
     const { charges } = visit;
     const selected = Math.min(months, charges.length);
     const needsDebt = step === "calculation" || step === "payment";
@@ -125,10 +145,20 @@ function Visit({ lotId }) {
             <motion.div key={current} initial={fade.initial} animate={fade.animate}>
                 {current === "details" && <DetailsStep visit={visit} onStep={openStep} />}
                 {current === "reading" && (
-                    <ReadingStep visit={visit} onBack={back} onSaved={onSaved("Lectura guardada", "calculation")} />
+                    <ReadingStep
+                        visit={visit}
+                        onBack={back}
+                        onSaved={onSaved("Lectura guardada", "calculation")}
+                        onRejected={onRejected}
+                    />
                 )}
                 {current === "unread" && (
-                    <UnreadStep visit={visit} onBack={back} onSaved={onSaved("Reporte guardado", "details")} />
+                    <UnreadStep
+                        visit={visit}
+                        onBack={back}
+                        onSaved={onSaved("Reporte guardado", "details")}
+                        onRejected={onRejected}
+                    />
                 )}
                 {current === "calculation" && (
                     <CalculationStep

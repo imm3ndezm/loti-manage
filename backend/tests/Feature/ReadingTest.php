@@ -72,6 +72,15 @@ it('allows one reading per month', function () {
     expect(Reading::query()->sole()->value)->toBe(110);
 });
 
+it('accepts the same reading sent twice, and saves it once', function () {
+    $id = saveReading($this->lot, 110);
+
+    expect(saveReading($this->lot, 110))->toBe($id)->and(Reading::query()->count())->toBe(1);
+
+    switchUser(collectorOf($this->lot))->postJson("/api/lots/{$this->lot->id}/readings", ['value' => 110])
+        ->assertJsonValidationErrors('value');
+});
+
 it('allows one reading per month in the database', function () {
     $reading = Reading::query()->find(saveReading($this->lot, 110));
     $reading->replicate()->save();
