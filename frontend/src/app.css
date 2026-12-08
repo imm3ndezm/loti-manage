@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Paleta de Ale */
+  --color-pale-sky-50: #ecf3f9;
+  --color-pale-sky-100: #d8e7f3;
+  --color-pale-sky-200: #b2cfe6;
+  --color-pale-sky-300: #8bb6da;
+  --color-pale-sky-400: #659ecd;
+  --color-pale-sky-500: #3e86c1;
+  --color-pale-sky-600: #326b9a;
+  --color-pale-sky-700: #255074;
+  --color-pale-sky-800: #19364d;
+  --color-pale-sky-900: #0c1b27;
+  --color-pale-sky-950: #09131b;
+
+  --color-cool-steel-50: #eff3f6;
+  --color-cool-steel-100: #dee7ed;
+  --color-cool-steel-200: #becfda;
+  --color-cool-steel-300: #9db7c8;
+  --color-cool-steel-400: #7c9fb6;
+  --color-cool-steel-500: #5c87a3;
+  --color-cool-steel-600: #496c83;
+  --color-cool-steel-700: #375162;
+  --color-cool-steel-800: #253641;
+  --color-cool-steel-900: #121b21;
+  --color-cool-steel-950: #0d1317;
+
+  --color-air-force-blue-50: #eef4f7;
+  --color-air-force-blue-100: #dde9ee;
+  --color-air-force-blue-200: #bbd4dd;
+  --color-air-force-blue-300: #98becd;
+  --color-air-force-blue-400: #76a8bc;
+  --color-air-force-blue-500: #5492ab;
+  --color-air-force-blue-600: #437589;
+  --color-air-force-blue-700: #325867;
+  --color-air-force-blue-800: #223b44;
+  --color-air-force-blue-900: #111d22;
+  --color-air-force-blue-950: #0c1418;
+
+  --color-sea-green-50: #e7fdf4;
+  --color-sea-green-100: #d0fbea;
+  --color-sea-green-200: #a0f8d5;
+  --color-sea-green-300: #71f4c0;
+  --color-sea-green-400: #41f1ab;
+  --color-sea-green-500: #12ed95;
+  --color-sea-green-600: #0ebe78;
+  --color-sea-green-700: #0b8e5a;
+  --color-sea-green-800: #075f3c;
+  --color-sea-green-900: #042f1e;
+  --color-sea-green-950: #022115;
+
+  /* Quitar el gris por defecto para no mezclar neutros */
+  --color-gray-*: initial;
+  --color-slate-*: initial;
+  --color-zinc-*: initial;
+  --color-neutral-*: initial;
+  --color-stone-*: initial;
+
+  /* Radios: se usan los de Tailwind v4 tal cual.
+     rounded-sm = 4px (controles), rounded-md = 6px (tarjetas, modales). */
+}
+
+@layer base {
+  body {
+    @apply bg-cool-steel-50 font-sans text-cool-steel-900 antialiased;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
