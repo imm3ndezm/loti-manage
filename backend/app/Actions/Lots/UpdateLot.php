@@ -17,7 +17,9 @@ class UpdateLot
         return DB::transaction(function () use ($lot, $data) {
             $subdivision = Subdivision::query()->lockForUpdate()->findOrFail($lot->subdivision_id);
 
-            $lot->refresh()->fill($data);
+            $lot = $subdivision->lots()->lockForUpdate()->findOrFail($lot->getKey());
+
+            $lot->fill($data);
             $lot->code = Lot::codeFor($subdivision, $lot->block, $lot->number);
 
             // Si paga el mismo propietario, no hace falta un responsable de pago.

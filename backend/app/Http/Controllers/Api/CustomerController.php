@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -52,13 +53,18 @@ class CustomerController extends Controller
     {
         Gate::authorize('delete', $customer);
 
-        if ($customer->ownedLots()->exists() || $customer->paidLots()->exists()) {
-            throw ValidationException::withMessages([
-                'customer' => 'Este cliente tiene lotes. Cambie primero el propietario o responsable de pago de esos lotes.',
-            ]);
-        }
+        DB::transaction(function () use ($customer) {
+            // Espera si en este momento alguien le está asignando un lote.
+            $customer = Customer::query()->lockForUpdate()->findOrFail($customer->getKey());
 
-        $customer->delete();
+            if ($customer->ownedLots()->exists() || $customer->paidLots()->exists()) {
+                throw ValidationException::withMessages([
+                    'customer' => 'Este cliente tiene lotes. Cambie primero el propietario o responsable de pago de esos lotes.',
+                ]);
+            }
+
+            $customer->delete();
+        });
 
         return response()->noContent();
     }

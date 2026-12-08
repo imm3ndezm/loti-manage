@@ -50,6 +50,12 @@ class CreateLots
         $rows = [];
 
         foreach ($blocks as $index => ['block' => $block, 'count' => $count, 'first_number' => $first]) {
+            if ($first + $count - 1 > Lot::MAX_NUMBER) {
+                throw ValidationException::withMessages([
+                    "blocks.{$index}.first_number" => 'El número de lote puede llegar hasta '.Lot::MAX_NUMBER.'.',
+                ]);
+            }
+
             for ($number = $first; $number < $first + $count; $number++) {
                 $code = Lot::codeFor($subdivision, $block, $number);
 

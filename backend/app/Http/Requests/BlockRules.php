@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Lot;
 use Closure;
 use Illuminate\Support\Str;
 
@@ -53,7 +54,7 @@ trait BlockRules
      */
     public static function lotNumberRules(): array
     {
-        return ['integer', 'min:1', 'max:99999'];
+        return ['integer', 'min:1', 'max:'.Lot::MAX_NUMBER];
     }
 
     /**

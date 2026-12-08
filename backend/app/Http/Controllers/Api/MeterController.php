@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Lots\ChangeMeter;
 use App\Actions\Lots\DeleteMeter;
 use App\Actions\Lots\RegisterMeter;
+use App\Actions\Lots\UpdateMeter;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MeterChangeRequest;
 use App\Http\Requests\MeterRequest;
@@ -14,7 +15,6 @@ use App\Models\Meter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 
 class MeterController extends Controller
 {
@@ -28,18 +28,9 @@ class MeterController extends Controller
         return $this->created($changeMeter->handle($lot, $request->validated()));
     }
 
-    /**
-     * Corrige los datos del medidor actual. Los retirados son historial y no cambian.
-     */
-    public function update(MeterRequest $request, Meter $meter): MeterResource
+    public function update(MeterRequest $request, Meter $meter, UpdateMeter $updateMeter): MeterResource
     {
-        if ($meter->removed_at) {
-            throw ValidationException::withMessages(['serial_number' => 'Este medidor ya fue retirado y no se puede editar.']);
-        }
-
-        $meter->update($request->validated());
-
-        return new MeterResource($meter);
+        return new MeterResource($updateMeter->handle($meter, $request->validated()));
     }
 
     public function destroy(Meter $meter, DeleteMeter $deleteMeter): Response

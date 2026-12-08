@@ -60,6 +60,7 @@ it('validates the subdivision, and creates nothing on error', function (array $i
     'a block is not an object' => [['blocks' => ['A']], 'blocks.0.block'],
     'empty block' => [['blocks' => [['block' => 'A', 'count' => 0]]], 'blocks.0.count'],
     'too many lots' => [['blocks' => [['block' => 'A', 'count' => 1500], ['block' => 'B', 'count' => 1500]]], 'blocks'],
+    'number too high' => [['blocks' => [['block' => 'A', 'count' => 2, 'first_number' => 99999]]], 'blocks.0.first_number'],
     'overlapping blocks' => [
         ['blocks' => [['block' => 'A', 'count' => 5], ['block' => 'A', 'count' => 5, 'first_number' => 5]]],
         'blocks.1.first_number',

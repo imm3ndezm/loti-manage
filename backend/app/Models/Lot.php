@@ -23,6 +23,8 @@ class Lot extends Model
     /** @use HasFactory<LotFactory> */
     use HasFactory;
 
+    public const MAX_NUMBER = 99999;
+
     /**
      * @var array<string, mixed>
      */
