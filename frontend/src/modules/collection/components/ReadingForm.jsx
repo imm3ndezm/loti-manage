@@ -20,7 +20,7 @@ export default function ReadingForm({ lotId, reading, previous, carried, onSaved
     const [note, setNote] = useState(reading?.note ?? "");
 
     const isLower = value !== "" && Number(value) < previous;
-    const consumption = isLower ? 0 : carried + Number(value) - previous;
+    const consumption = carried + (isLower ? 0 : Number(value) - previous);
 
     const mutation = useMutation({
         mutationFn: () => {
@@ -60,7 +60,7 @@ export default function ReadingForm({ lotId, reading, previous, carried, onSaved
             {isLower && (
                 <FormField
                     label="¿Por qué es menor que la anterior?"
-                    hint="Se guardará sin cobro y el supervisor la revisará. Si el medidor se cambió, avise a la oficina antes de guardar."
+                    hint="No se cobrará consumo de este medidor y el supervisor la revisará. Si el medidor se cambió, avise a la oficina antes de guardar."
                     error={errors.note}
                 >
                     <Textarea required rows={2} maxLength={255} value={note} onChange={(event) => setNote(event.target.value)} />
@@ -70,7 +70,7 @@ export default function ReadingForm({ lotId, reading, previous, carried, onSaved
                 <div aria-live="polite" className="rounded-md border border-cool-steel-200 bg-white p-4 text-base">
                     Consumo:{" "}
                     <strong className="text-2xl tabular-nums">{value === "" ? "—" : `${formatNumber(consumption)} m³`}</strong>
-                    {carried > 0 && !isLower && (
+                    {carried > 0 && (
                         <p className="mt-1 text-cool-steel-700">
                             Incluye {formatNumber(carried)} m³ del medidor anterior.
                         </p>
