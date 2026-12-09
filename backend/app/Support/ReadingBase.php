@@ -51,10 +51,11 @@ readonly class ReadingBase
     }
 
     /**
-     * Una lectura menor que la anterior no cobra consumo.
+     * Una lectura menor que la anterior no cobra consumo de este medidor,
+     * pero sí lo que marcaron los medidores retirados.
      */
     public function consumption(int $value): int
     {
-        return $value < $this->previous ? 0 : $this->carried + $value - $this->previous;
+        return $this->carried + max(0, $value - $this->previous);
     }
 }

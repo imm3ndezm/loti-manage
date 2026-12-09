@@ -161,6 +161,18 @@ it('adds the consumption of a removed meter', function () {
     $this->postJson("/api/lots/{$this->lot->id}/readings", ['value' => 3])->assertJsonPath('data.consumption', 30);
 });
 
+it('charges the removed meter even if the new one reads lower', function () {
+    saveReading($this->lot, 110);
+    switchUser(officeUser('supervisor'))->postJson("/api/lots/{$this->lot->id}/meter-changes", [
+        'changed_at' => '2026-12-08', 'removal_reason' => 'Dañado', 'final_reading' => 130,
+        'serial_number' => 'NUEVO-1', 'initial_reading' => 5,
+    ])->assertCreated();
+
+    $this->travelTo('2027-01-05 10:00');
+    switchUser($this->collector)->postJson("/api/lots/{$this->lot->id}/readings", ['value' => 4, 'note' => 'Revisar'])
+        ->assertCreated()->assertJsonPath('data.consumption', 20)->assertJsonPath('data.charge.amount', '15.00');
+});
+
 it('protects the data of a meter with readings', function () {
     saveReading($this->lot, 110);
     $meter = $this->lot->activeMeter;
