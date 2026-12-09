@@ -52,11 +52,14 @@ class ReportController extends Controller
 
         /** @var Report $builder */
         $builder = app(Report::TYPES[$report]);
-        $period = ReportPeriod::from($input);
+        // La deuda es a hoy: no se valida un periodo que no usa.
+        $period = ReportPeriod::from($builder->usesPeriod() ? $input : []);
+        // Forma de pago y cobrador solo filtran el total cobrado.
+        $isCollected = $report === 'collected';
         $filters = [
             'subdivision_id' => isset($input['subdivision_id']) ? (int) $input['subdivision_id'] : null,
-            'method' => $input['method'] ?? null,
-            'collector_id' => isset($input['collector_id']) ? (int) $input['collector_id'] : null,
+            'method' => $isCollected ? ($input['method'] ?? null) : null,
+            'collector_id' => $isCollected && isset($input['collector_id']) ? (int) $input['collector_id'] : null,
         ];
         $data = $builder->build($period, $filters);
         $subtitle = $this->subtitle($builder, $period, $filters);

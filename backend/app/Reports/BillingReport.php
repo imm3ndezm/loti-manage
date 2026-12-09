@@ -38,7 +38,8 @@ class BillingReport extends Report
 
         $collected = Payment::query()
             ->where('status', PaymentStatus::Confirmed)
-            ->whereBetween('paid_at', [$period->from->toDateString(), $period->to->toDateString()])
+            // Meses completos, igual que los cobros, aunque el rango empiece o termine a mitad de mes.
+            ->whereBetween('paid_at', [$months[0]->toDateString(), end($months)->endOfMonth()->toDateString()])
             ->when($subdivision, fn (Builder $query, int $id) => $query->whereHas('lot', fn (Builder $query) => $query->where('subdivision_id', $id)))
             ->get(['id', 'paid_at', 'amount'])
             ->groupBy(fn (Payment $payment) => $payment->paid_at->startOfMonth()->toDateString())

@@ -61,7 +61,7 @@ describe("inicio de sesión", () => {
         await userEvent.type(await screen.findByLabelText("Código de 6 dígitos"), "123 456");
         await userEvent.click(screen.getByRole("button", { name: "Verificar" }));
 
-        expect(await screen.findByRole("heading", { name: "Panel" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Panel" }, { timeout: 5000 })).toBeInTheDocument();
         expect(authApi.submitTwoFactorChallenge).toHaveBeenCalledWith({ code: "123456" });
     });
 });
@@ -86,6 +86,6 @@ describe("configuración obligatoria de dos pasos", () => {
         expect(await screen.findByText("codigo-uno")).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole("button", { name: "Ya los guardé" }));
-        expect(await screen.findByRole("heading", { name: "Panel" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Panel" }, { timeout: 5000 })).toBeInTheDocument();
     });
 });

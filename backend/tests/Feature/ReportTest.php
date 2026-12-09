@@ -65,6 +65,19 @@ describe('reports', function () {
             ->assertJsonPath('data.totals.total', '20.00');
     });
 
+    it('ignores the period and the collected-only filters where they do not apply', function () {
+        $this->getJson('/api/reports/debt?period=range&from=2020-01-01&to=2026-12-31')->assertOk();
+        $this->getJson("/api/reports/billing?collector_id={$this->collector->id}&method=transfer")
+            ->assertJsonPath('data.subtitle', 'Diciembre 2026')
+            ->assertJsonPath('data.totals.collected', '9.50');
+    });
+
+    it('counts whole months of payments when the range starts mid-month', function () {
+        $this->getJson('/api/reports/billing?period=range&from=2026-11-15&to=2026-12-02')
+            ->assertJsonPath('data.rows.*.month', ['2026-11-01', '2026-12-01'])
+            ->assertJsonPath('data.totals.collected', '9.50');
+    });
+
     it('compares billed and collected month by month, counting payments in the month they were made', function () {
         $this->getJson('/api/reports/billing?period=quarter')
             ->assertOk()

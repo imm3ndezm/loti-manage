@@ -1,18 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Download, Share2 } from "lucide-react";
 import Button from "@/components/ui/Button";
+import { saveFile } from "@/lib/download";
 import { toast } from "@/lib/toast";
 import { collectionKeys, getReceipt } from "@/modules/collection/api";
 
-function download(file) {
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = file.name;
-    link.click();
-    // Se libera después: algunos celulares empiezan la descarga un momento más tarde.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
+const download = (file) => saveFile(file);
 
 /**
  * Comparte el recibo por WhatsApp u otra app, o lo descarga si el navegador no puede compartir archivos.

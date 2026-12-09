@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import ComingSoon from "@/components/layout/ComingSoon";
@@ -15,6 +16,7 @@ import LotSearch from "@/modules/collection/pages/LotSearch";
 import LotVisit from "@/modules/collection/pages/LotVisit";
 import TodayPayments from "@/modules/collection/pages/TodayPayments";
 import AlertsIndex from "@/modules/alerts/pages/AlertsIndex";
+import AuditLog from "@/modules/audit/pages/AuditLog";
 import CustomersIndex from "@/modules/customers/pages/CustomersIndex";
 import LotShow from "@/modules/lots/pages/LotShow";
 import LotsIndex from "@/modules/lots/pages/LotsIndex";
@@ -22,11 +24,15 @@ import CorrectionsIndex from "@/modules/payments/pages/CorrectionsIndex";
 import PaymentsIndex from "@/modules/payments/pages/PaymentsIndex";
 import VerifyTransfers from "@/modules/payments/pages/VerifyTransfers";
 import Profile from "@/modules/profile/pages/Profile";
+import Reports from "@/modules/reports/pages/Reports";
 import Settings from "@/modules/settings/pages/Settings";
 import SubdivisionForm from "@/modules/subdivisions/pages/SubdivisionForm";
 import SubdivisionShow from "@/modules/subdivisions/pages/SubdivisionShow";
 import SubdivisionsIndex from "@/modules/subdivisions/pages/SubdivisionsIndex";
 import UsersIndex from "@/modules/users/pages/UsersIndex";
+
+// Las gráficas pesan: se cargan solo al abrir el panel, así el celular del cobrador no las descarga.
+const Dashboard = lazy(() => import("@/modules/dashboard/pages/Dashboard"));
 
 // Pantallas ya programadas. Las demás del menú muestran "Disponible próximamente".
 const PAGES = {
@@ -40,6 +46,13 @@ const PAGES = {
     "/payments/verify": <VerifyTransfers />,
     "/payment-corrections": <CorrectionsIndex />,
     "/alerts": <AlertsIndex />,
+    "/dashboard": (
+        <Suspense fallback={<p className="text-cool-steel-600">Cargando el panel…</p>}>
+            <Dashboard />
+        </Suspense>
+    ),
+    "/reports": <Reports />,
+    "/audit": <AuditLog />,
     "/settings": <Settings />,
     "/users": <UsersIndex />,
     "/profile": <Profile />,
