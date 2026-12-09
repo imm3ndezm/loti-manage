@@ -23,7 +23,15 @@ class DeleteMeter
                 ]);
             }
 
-            $lot->meters()->findOrFail($meter->getKey())->delete();
+            $meter = $lot->meters()->findOrFail($meter->getKey());
+
+            if ($meter->readings()->exists()) {
+                throw ValidationException::withMessages([
+                    'meter' => 'Este medidor ya tiene lecturas. Si se reemplazó, registre un cambio de medidor.',
+                ]);
+            }
+
+            $meter->delete();
         });
     }
 }

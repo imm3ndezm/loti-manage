@@ -27,7 +27,7 @@ export const NAV_ITEMS = [
     { path: "/dashboard", label: "Panel", shortLabel: "Inicio", icon: LayoutDashboard, roles: OFFICE },
     { path: "/collect", label: "Buscar lote", icon: Search, roles: EVERYONE },
     { path: "/collect/route", label: "Mi ruta", icon: Route, roles: [COLLECTOR] },
-    { path: "/collect/today", label: "Cobros de hoy", icon: Banknote, roles: EVERYONE },
+    { path: "/collect/today", label: "Cobros de hoy", shortLabel: "Cobros", icon: Banknote, roles: EVERYONE },
     { path: "/subdivisions", label: "Lotificaciones", icon: Building2, roles: OFFICE },
     { path: "/lots", label: "Lotes", icon: LandPlot, roles: OFFICE },
     { path: "/customers", label: "Clientes", icon: Contact, roles: OFFICE },

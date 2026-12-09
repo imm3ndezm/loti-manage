@@ -28,7 +28,16 @@ class UpdateMeter
                 ]);
             }
 
-            $meter->update($data);
+            $meter->fill($data);
+
+            // Los cobros ya se calcularon con estos datos.
+            if ($meter->isDirty(['initial_reading', 'installed_at']) && $meter->readings()->exists()) {
+                throw ValidationException::withMessages([
+                    $meter->isDirty('initial_reading') ? 'initial_reading' : 'installed_at' => 'Este medidor ya tiene lecturas. Solo se puede corregir su número.',
+                ]);
+            }
+
+            $meter->save();
 
             return $meter;
         });

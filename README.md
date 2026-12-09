@@ -106,9 +106,31 @@ Los datos de prueba son dos lotificaciones: Los Pinos, con 35 lotes y asignada a
 7. En **Usuarios**, edite un cobrador y asígnele lotificaciones.
 8. Como `supervisor`: puede editar lotes, medidores y clientes, pero solo ver lotificaciones y tarifas.
 
-Las pantallas del cobrador para buscar lotes son de la fase 3. Mientras tanto, las pruebas de Pest comprueban que la API solo le entrega sus lotificaciones.
+## Cómo revisar la fase 3
 
-Las pantallas de otras fases dicen "Disponible próximamente".
+Si ya tenía la app instalada, instale el paquete del recibo en PDF y agregue las tablas y los datos de prueba. No se borra nada:
+
+```powershell
+composer --working-dir=backend install
+```
+
+```powershell
+php backend/artisan migrate --seed
+```
+
+En Los Pinos, LP-A-1 está al día, LP-A-2 debe dos meses y LP-A-3 debe uno. Use el tamaño de un celular: en Chrome, F12 y luego Ctrl+Shift+M.
+
+1. Como `cobrador`, en **Buscar lote**, escriba `lpa2` o el nombre del cliente, o llegue por lotificación y manzana.
+2. Ingrese la lectura, por ejemplo 1580. La app muestra el consumo y, al guardar, los meses que debe con un recargo fijo por cada mes vencido.
+3. Elija qué meses se pagan: siempre desde el más antiguo. Cobre en efectivo con un número de recibo y descargue el recibo en PDF.
+4. En LP-A-3, use **No se pudo leer el medidor** y luego **Cobrar solo la deuda** con una transferencia: queda por verificar, y el recibo lo dice.
+5. En LP-A-1, guarde una lectura sin cobrarla y corríjala. Después de un pago ya no se puede corregir.
+6. Revise **Mi ruta** y **Cobros de hoy**.
+7. Como `supervisor`, abra un lote en **Lotes**: están sus lecturas, sus recibos y la corrección de la última lectura. En **Cobros de hoy** ve los de todos.
+
+El botón para compartir el PDF por WhatsApp aparece solo si el navegador puede compartir archivos, y en un celular eso necesita HTTPS. Mientras tanto, el recibo se descarga.
+
+Verificar transferencias, corregir pagos, alertas y cortes son de la fase 4. Las pantallas de otras fases dicen "Disponible próximamente".
 
 ## Producción
 

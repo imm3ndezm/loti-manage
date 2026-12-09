@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['serial_number', 'installed_at', 'initial_reading', 'removed_at', 'final_reading', 'removal_reason'])]
 #[ObservedBy(AuditObserver::class)]
@@ -37,5 +38,10 @@ class Meter extends Model
     public function lot(): BelongsTo
     {
         return $this->belongsTo(Lot::class);
+    }
+
+    public function readings(): HasMany
+    {
+        return $this->hasMany(Reading::class);
     }
 }

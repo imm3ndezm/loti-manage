@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable(['block', 'number', 'code', 'owner_id', 'payer_id'])]
 #[ObservedBy(AuditObserver::class)]
@@ -78,6 +79,55 @@ class Lot extends Model
     public function activeMeter(): HasOne
     {
         return $this->hasOne(Meter::class)->whereNull('removed_at');
+    }
+
+    public function readings(): HasMany
+    {
+        return $this->hasMany(Reading::class);
+    }
+
+    /**
+     * Visita de este mes: leído o reportado sin leer.
+     */
+    public function currentReading(): HasOne
+    {
+        return $this->hasOne(Reading::class)->where('period', today()->startOfMonth()->toDateString());
+    }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(Charge::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function alerts(): HasMany
+    {
+        return $this->hasMany(LotAlert::class);
+    }
+
+    /**
+     * Un lote cortado o sin servicio no se lee ni se cobra en la visita.
+     */
+    public function ensureHasService(): void
+    {
+        if ($this->service_status !== ServiceStatus::Active) {
+            throw ValidationException::withMessages(['lot' => 'Este lote no tiene el servicio activo.']);
+        }
+    }
+
+    public function ensureCanBeVisited(): void
+    {
+        $this->ensureHasService();
+
+        if ($this->missingData() !== []) {
+            throw ValidationException::withMessages([
+                'lot' => 'A este lote le falta el propietario o el medidor. Pida a la oficina que lo complete.',
+            ]);
+        }
     }
 
     /**

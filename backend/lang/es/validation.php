@@ -191,6 +191,15 @@ return [
         'changed_at' => [
             'before_or_equal' => 'La fecha no puede ser futura.',
         ],
+        'paid_at' => [
+            'before_or_equal' => 'La fecha no puede ser futura.',
+        ],
+        'note' => [
+            'required_if' => 'Explique el motivo.',
+        ],
+        'reference_number' => [
+            'regex' => 'Use solo letras sin tilde, números, puntos, guiones y barras.',
+        ],
         'logo' => [
             'dimensions' => 'El logo no puede medir más de 4,000 píxeles por lado.',
             'max' => 'El logo no puede pesar más de 1 MB.',
@@ -203,6 +212,7 @@ return [
     ],
 
     'attributes' => [
+        'amount' => 'total',
         'bank_account' => 'cuenta bancaria',
         'block' => 'manzana',
         'blocks' => 'manzanas',
@@ -210,6 +220,8 @@ return [
         'blocks.*.count' => 'cantidad de lotes',
         'blocks.*.first_number' => 'primer número',
         'changed_at' => 'fecha del cambio',
+        'charge_ids' => 'meses',
+        'charge_ids.*' => 'mes',
         'code' => 'código',
         'company_name' => 'nombre de la empresa',
         'current_password' => 'contraseña actual',
@@ -224,18 +236,24 @@ return [
         'is_active' => 'estado',
         'late_fee' => 'recargo por atraso',
         'logo' => 'logo',
+        'method' => 'forma de pago',
         'month' => 'mes',
         'months_for_estimate' => 'meses para el promedio',
         'name' => 'nombre',
+        'note' => 'nota',
         'number' => 'número',
         'overdue_charges_for_cut_off' => 'cobros vencidos para corte',
         'owner_id' => 'propietario',
+        'paid_at' => 'fecha de la transferencia',
         'password' => 'contraseña',
         'payer_id' => 'responsable de pago',
         'payment_due_day' => 'día límite de pago',
         'phone' => 'teléfono',
         'price_per_m3' => 'precio por m³',
+        'reason' => 'motivo',
+        'receipt_number' => 'número de recibo',
         'reconnection_fee' => 'cargo de reconexión',
+        'reference_number' => 'número de referencia',
         'removal_reason' => 'motivo',
         'role' => 'rol',
         'search' => 'búsqueda',
@@ -244,5 +262,6 @@ return [
         'subdivision_ids.*' => 'lotificación',
         'unread_months_for_urgent_alert' => 'meses sin lectura',
         'username' => 'usuario',
+        'value' => 'lectura',
     ],
 ];

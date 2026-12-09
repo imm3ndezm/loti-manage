@@ -46,6 +46,11 @@ class Customer extends Model
         return $this->hasMany(Lot::class, 'payer_id');
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
     /**
      * Por cualquier parte del nombre, sin distinguir tildes ni mayúsculas.
      */

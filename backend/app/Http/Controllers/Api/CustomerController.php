@@ -63,6 +63,12 @@ class CustomerController extends Controller
                 ]);
             }
 
+            if ($customer->payments()->exists()) {
+                throw ValidationException::withMessages([
+                    'customer' => 'Este cliente tiene pagos registrados y no se puede borrar.',
+                ]);
+            }
+
             $customer->delete();
         });
 

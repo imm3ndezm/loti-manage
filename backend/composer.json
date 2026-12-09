@@ -6,6 +6,7 @@
     "license": "proprietary",
     "require": {
         "php": "^8.4",
+        "barryvdh/laravel-dompdf": "^3.1.2",
         "laravel/fortify": "^1.45.0",
         "laravel/framework": "^13.46.0",
         "laravel/sanctum": "^4.5.0",
