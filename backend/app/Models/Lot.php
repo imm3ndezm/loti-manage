@@ -109,8 +109,13 @@ class Lot extends Model
         return $this->hasMany(LotAlert::class);
     }
 
+    public function serviceEvents(): HasMany
+    {
+        return $this->hasMany(ServiceEvent::class);
+    }
+
     /**
-     * Un lote cortado o sin servicio no se lee ni se cobra en la visita.
+     * Un lote cortado o sin servicio no se lee. Su deuda sí se puede cobrar.
      */
     public function ensureHasService(): void
     {

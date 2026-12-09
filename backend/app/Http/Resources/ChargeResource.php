@@ -33,8 +33,12 @@ class ChargeResource extends JsonResource
             'total' => Money::toDecimal($this->totalCentsOn($today)),
             'due_date' => $this->due_date->toDateString(),
             'status' => $this->statusOn($today)->value,
-            'read_on' => $this->whenLoaded('reading', fn () => $this->reading->recorded_at->toDateString()),
-            'payment_id' => $this->whenLoaded('payments', fn () => $this->payments->max('id')),
+            'is_estimated' => $this->is_estimated,
+            'adjustment_m3' => $this->adjustment_m3,
+            'reconnection_fee' => $this->reconnection_fee,
+            'is_reconnection' => $this->service_event_id !== null,
+            'read_on' => $this->whenLoaded('reading', fn () => $this->reading?->recorded_at->toDateString()),
+            'payment_id' => $this->whenLoaded('payments', fn () => $this->payments->filter->isActive()->max('id')),
         ];
     }
 }

@@ -6,8 +6,10 @@ use App\Enums\AlertResolution;
 use App\Enums\AlertType;
 use App\Enums\ChargeStatus;
 use App\Enums\ReadingStatus;
+use App\Enums\Role;
 use App\Models\Charge;
 use App\Models\Lot;
+use App\Models\LotAlert;
 use App\Models\Reading;
 use App\Support\Money;
 use App\Support\ReadingBase;
@@ -39,6 +41,12 @@ class SaveReading
                 throw ValidationException::withMessages(['value' => 'Este lote ya tiene la lectura de este mes.']);
             }
 
+            if ($reading->status === ReadingStatus::Estimated) {
+                throw ValidationException::withMessages([
+                    'value' => 'Este mes ya tiene un cobro estimado. La lectura real se registra el próximo mes.',
+                ]);
+            }
+
             $rate = $lot->subdivision->rateFor($period)
                 ?? throw ValidationException::withMessages(['value' => 'Esta lotificación no tiene tarifa para este mes.']);
 
@@ -54,10 +62,14 @@ class SaveReading
                 'late_fee' => $rate->late_fee,
                 'due_date' => $lot->subdivision->dueDateFrom(CarbonImmutable::today()),
             ]);
-            $this->saveCharge($charge, $reading);
+            $this->saveCharge($charge, $reading, $base);
 
             $lot->alerts()->open()->where('type', '<>', AlertType::ReadingNote)->get()
-                ->each->resolve(AlertResolution::Read);
+                ->each(fn (LotAlert $alert) => $alert->resolve(
+                    $alert->type === AlertType::UrgentReading && Auth::user()->hasRole(Role::Admin, Role::Supervisor)
+                        ? AlertResolution::SupervisorRead
+                        : AlertResolution::Read
+                ));
             $this->syncNoteAlert($lot, $reading);
 
             return $reading;
@@ -77,10 +89,11 @@ class SaveReading
                 throw ValidationException::withMessages(['value' => $reason]);
             }
 
-            $this->fill($reading, ReadingBase::for($lot, $reading->period), $value, $note);
+            $base = ReadingBase::for($lot, $reading->period, $reading->charge);
+            $this->fill($reading, $base, $value, $note);
             $reading->save();
 
-            $this->saveCharge($reading->charge, $reading);
+            $this->saveCharge($reading->charge, $reading, $base);
             $this->syncNoteAlert($lot, $reading);
 
             return $reading;
@@ -107,16 +120,22 @@ class SaveReading
         ]);
     }
 
-    private function saveCharge(Charge $charge, Reading $reading): void
+    /**
+     * Se cobra el consumo real menos lo que ya se cobró por estimación.
+     */
+    private function saveCharge(Charge $charge, Reading $reading, ReadingBase $base): void
     {
-        $cents = Money::consumptionCents($reading->consumption, $charge->price_per_m3);
+        $adjustment = $base->adjustment($reading->consumption);
+        $billed = $reading->consumption - $adjustment;
+        $cents = Money::consumptionCents($billed, $charge->price_per_m3);
 
         if ($cents > Money::MAX_CENTS) {
             throw ValidationException::withMessages(['value' => 'El consumo es demasiado alto. Revise el número.']);
         }
 
         $charge->fill([
-            'consumption_m3' => $reading->consumption,
+            'consumption_m3' => $billed,
+            'adjustment_m3' => $adjustment,
             'amount' => Money::toDecimal($cents),
             // Un cobro de $0.00 queda saldado: no espera pago ni lleva recargo.
             'status' => $cents === 0 ? ChargeStatus::Paid : ChargeStatus::Pending,

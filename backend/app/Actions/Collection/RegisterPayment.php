@@ -5,9 +5,11 @@ namespace App\Actions\Collection;
 use App\Enums\ChargeStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\Role;
 use App\Models\Charge;
 use App\Models\Lot;
 use App\Models\Payment;
+use App\Models\PaymentCorrection;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,7 +24,7 @@ use Illuminate\Validation\ValidationException;
 class RegisterPayment
 {
     /**
-     * @param  array{request_id: string, charge_ids: list<int>, amount: string, method: string, paid_at?: string, receipt_number?: string, reference_number?: string}  $data
+     * @param  array{request_id: string, charge_ids: list<int>, amount: string, method: string, paid_at?: string, receipt_number?: string, reference_number?: string, correction_id?: int}  $data
      */
     public function handle(Lot $lot, array $data): Payment
     {
@@ -51,17 +53,21 @@ class RegisterPayment
                 return $sent;
             }
 
-            $lot->ensureHasService();
-
             $customer = $lot->payer_id ?? $lot->owner_id
                 ?? throw ValidationException::withMessages(['charge_ids' => 'Este lote no tiene propietario. Pida a la oficina que lo complete.']);
 
             $method = PaymentMethod::from($data['method']);
-            $pending = $lot->charges()->pending()->with('reading')->orderBy('period')->get();
+            $correction = isset($data['correction_id']) ? $this->correction((int) $data['correction_id']) : null;
+            $pending = $lot->charges()->unpaid()->with('reading')->orderBy('period')->get();
             $charges = $this->oldest($pending, $data['charge_ids']);
 
-            // El efectivo siempre es de hoy. La transferencia lleva su propia fecha, y con esa se calcula el recargo.
-            $paidAt = $method === PaymentMethod::Cash ? CarbonImmutable::today() : CarbonImmutable::parse($data['paid_at']);
+            // El efectivo es de hoy, o del pago anulado que corrige: el error no le cobra recargo al cliente.
+            // La transferencia lleva su propia fecha. Con esa fecha se calcula el recargo.
+            $paidAt = match (true) {
+                $method === PaymentMethod::Transfer => CarbonImmutable::parse($data['paid_at']),
+                $correction !== null => $correction->payment->paid_at,
+                default => CarbonImmutable::today(),
+            };
             $this->ensureAfterReading($charges, $paidAt);
 
             $total = $charges->sum(fn (Charge $charge) => $charge->totalCentsOn($paidAt));
@@ -88,6 +94,8 @@ class RegisterPayment
                 'received_by' => Auth::id(),
             ]);
 
+            $correction?->update(['replacement_payment_id' => $payment->id]);
+
             foreach ($charges as $charge) {
                 $lateFee = Money::toDecimal($charge->lateFeeCentsOn($paidAt));
 
@@ -100,6 +108,21 @@ class RegisterPayment
 
             return $payment;
         });
+    }
+
+    /**
+     * Corrección aprobada que todavía espera el pago correcto. La usa quien la pidió o la oficina.
+     */
+    private function correction(int $id): PaymentCorrection
+    {
+        $correction = PaymentCorrection::query()->awaitingReplacement()->with('payment')->lockForUpdate()->find($id);
+        $user = Auth::user();
+
+        if (! $correction || ($correction->requested_by !== $user->id && ! $user->hasRole(Role::Admin, Role::Supervisor))) {
+            throw ValidationException::withMessages(['correction_id' => 'Esa corrección ya no espera un pago. Actualice la pantalla.']);
+        }
+
+        return $correction;
     }
 
     /**
@@ -127,7 +150,10 @@ class RegisterPayment
      */
     private function ensureAfterReading(Collection $charges, CarbonImmutable $paidAt): void
     {
-        $readOn = $charges->max(fn (Charge $charge) => $charge->reading->recorded_at->startOfDay());
+        // Un cobro de reconexión no tiene lectura: cuenta el día en que se creó.
+        $readOn = $charges->max(
+            fn (Charge $charge) => CarbonImmutable::parse($charge->reading?->recorded_at ?? $charge->created_at)->startOfDay()
+        );
 
         if ($paidAt->lt($readOn)) {
             throw ValidationException::withMessages([

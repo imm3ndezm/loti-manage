@@ -143,10 +143,11 @@ it('keeps the debt in the lot when the owner changes', function () {
         ->deleteJson("/api/customers/{$customer->id}")->assertJsonValidationErrors('customer');
 });
 
-it('does not charge lots without service', function () {
+it('charges the debt of a cut off lot, which cannot be read', function () {
     $this->lot->forceFill(['service_status' => 'cut_off'])->save();
 
-    payCash($this->lot)->assertJsonValidationErrors('lot');
+    payCash($this->lot)->assertCreated();
+    $this->postJson("/api/lots/{$this->lot->id}/unread-reports", ['reason' => 'closed_house'])->assertJsonValidationErrors('lot');
 });
 
 it('never deletes a payment', function () {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ChargeStatus;
+use App\Enums\PaymentStatus;
 use App\Observers\AuditObserver;
 use App\Support\Money;
 use Carbon\CarbonInterface;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 #[Fillable([
     'lot_id', 'period', 'consumption_m3', 'price_per_m3', 'amount', 'late_fee', 'late_fee_amount', 'due_date', 'status',
+    'service_event_id', 'is_estimated', 'adjustment_m3', 'reconnection_fee',
 ])]
 #[ObservedBy(AuditObserver::class)]
 class Charge extends Model
@@ -26,7 +28,12 @@ class Charge extends Model
     /**
      * @var array<string, mixed>
      */
-    protected $attributes = ['late_fee_amount' => '0.00'];
+    protected $attributes = [
+        'late_fee_amount' => '0.00',
+        'is_estimated' => false,
+        'adjustment_m3' => 0,
+        'reconnection_fee' => '0.00',
+    ];
 
     /**
      * @return array<string, string>
@@ -42,6 +49,9 @@ class Charge extends Model
             'late_fee_amount' => 'decimal:2',
             'due_date' => 'immutable_date',
             'status' => ChargeStatus::class,
+            'is_estimated' => 'boolean',
+            'adjustment_m3' => 'integer',
+            'reconnection_fee' => 'decimal:2',
         ];
     }
 
@@ -55,15 +65,31 @@ class Charge extends Model
         return $this->belongsTo(Reading::class);
     }
 
+    public function serviceEvent(): BelongsTo
+    {
+        return $this->belongsTo(ServiceEvent::class);
+    }
+
     public function payments(): BelongsToMany
     {
         return $this->belongsToMany(Payment::class)->withPivot(['amount', 'late_fee_amount']);
     }
 
-    #[Scope]
-    protected function pending(Builder $query): void
+    /**
+     * Pagos que siguen valiendo: sin los rechazados ni los anulados.
+     */
+    public function activePayments(): BelongsToMany
     {
-        $query->where('status', ChargeStatus::Pending);
+        return $this->payments()->whereIn('payments.status', PaymentStatus::active());
+    }
+
+    /**
+     * Lo que el lote debe: vencido o no.
+     */
+    #[Scope]
+    protected function unpaid(Builder $query): void
+    {
+        $query->whereIn('status', [ChargeStatus::Pending, ChargeStatus::Overdue]);
     }
 
     /**
@@ -72,14 +98,34 @@ class Charge extends Model
     #[Scope]
     protected function overdue(Builder $query): void
     {
-        $query->pending()->where('due_date', '<', today()->toDateString());
+        $query->unpaid()->where('due_date', '<', today()->toDateString());
+    }
+
+    public function isUnpaid(): bool
+    {
+        return in_array($this->status, [ChargeStatus::Pending, ChargeStatus::Overdue], true);
     }
 
     public function statusOn(CarbonInterface $date): ChargeStatus
     {
-        return $this->status === ChargeStatus::Pending && $this->due_date->lt($date->copy()->startOfDay())
-            ? ChargeStatus::Overdue
-            : $this->status;
+        if (! $this->isUnpaid()) {
+            return $this->status;
+        }
+
+        return $this->due_date->lt($date->copy()->startOfDay()) ? ChargeStatus::Overdue : ChargeStatus::Pending;
+    }
+
+    /**
+     * Vuelve a deberse, con el recargo que le toque hoy. Pasa al rechazar o anular su pago.
+     */
+    public function reopen(): void
+    {
+        $overdue = $this->due_date->lt(today());
+
+        $this->update([
+            'status' => $overdue ? ChargeStatus::Overdue : ChargeStatus::Pending,
+            'late_fee_amount' => $overdue ? $this->late_fee : '0.00',
+        ]);
     }
 
     /**

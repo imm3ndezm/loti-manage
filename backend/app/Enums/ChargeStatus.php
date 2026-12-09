@@ -3,7 +3,8 @@
 namespace App\Enums;
 
 /**
- * "overdue" todavía no se guarda: se calcula con la fecha límite (Charge::statusOn).
+ * La tarea diaria guarda "overdue", pero el estado real se calcula con la fecha límite (Charge::statusOn):
+ * así nada depende de que la tarea ya haya corrido.
  */
 enum ChargeStatus: string
 {

@@ -10,11 +10,13 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 #[Fillable([
     'request_id', 'customer_id', 'method', 'status', 'amount', 'remaining_debt', 'paid_at',
-    'receipt_number', 'reference_number', 'received_by',
+    'receipt_number', 'reference_number', 'received_by', 'verified_by', 'verified_at', 'review_note',
 ])]
 #[ObservedBy(AuditObserver::class)]
 class Payment extends Model
@@ -25,6 +27,9 @@ class Payment extends Model
     protected $attributes = [
         'receipt_number' => null,
         'reference_number' => null,
+        'verified_by' => null,
+        'verified_at' => null,
+        'review_note' => null,
     ];
 
     protected static function booted(): void
@@ -44,6 +49,7 @@ class Payment extends Model
             'remaining_debt' => 'decimal:2',
             'paid_at' => 'immutable_date',
             'received_by' => 'integer',
+            'verified_at' => 'immutable_datetime',
         ];
     }
 
@@ -60,6 +66,26 @@ class Payment extends Model
     public function receiver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'received_by');
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function corrections(): HasMany
+    {
+        return $this->hasMany(PaymentCorrection::class);
+    }
+
+    public function latestCorrection(): HasOne
+    {
+        return $this->hasOne(PaymentCorrection::class)->latestOfMany();
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, PaymentStatus::active(), true);
     }
 
     /**

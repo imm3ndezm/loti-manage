@@ -2,6 +2,7 @@
 
 namespace App\Actions\Collection;
 
+use App\Actions\Supervision\RaiseUrgentAlerts;
 use App\Enums\AlertType;
 use App\Enums\ReadingStatus;
 use App\Models\Lot;
@@ -16,6 +17,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ReportUnread
 {
+    public function __construct(private RaiseUrgentAlerts $raiseUrgent) {}
+
     /**
      * @param  array{reason: string, note?: ?string}  $data
      */
@@ -28,9 +31,11 @@ class ReportUnread
             $period = CarbonImmutable::today()->startOfMonth();
 
             if ($existing = $lot->readings()->where('period', $period->toDateString())->first()) {
-                throw ValidationException::withMessages(['reason' => $existing->isRead()
-                    ? 'Este lote ya tiene la lectura de este mes.'
-                    : 'Este mes ya se reportó que no se pudo leer.']);
+                throw ValidationException::withMessages(['reason' => match ($existing->status) {
+                    ReadingStatus::Read => 'Este lote ya tiene la lectura de este mes.',
+                    ReadingStatus::Estimated => 'Este mes ya tiene un cobro estimado.',
+                    ReadingStatus::Unread => 'Este mes ya se reportó que no se pudo leer.',
+                }]);
             }
 
             $reading = $lot->readings()->create([
@@ -47,6 +52,8 @@ class ReportUnread
             if ($lot->alerts()->open()->where('type', '<>', AlertType::ReadingNote)->doesntExist()) {
                 $lot->alerts()->create(['type' => AlertType::UnreadMeter, 'reading_id' => $reading->id]);
             }
+
+            $this->raiseUrgent->forLot($lot);
 
             return $reading;
         });

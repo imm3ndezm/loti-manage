@@ -17,7 +17,7 @@ class ReceiptPdf
 
     public function make(Payment $payment): PdfDocument
     {
-        $payment->load(['lot.subdivision', 'customer', 'receiver', 'charges.reading']);
+        $payment->load(['lot.subdivision', 'customer', 'receiver', 'charges.reading', 'charges.serviceEvent']);
 
         // Incluye solo las letras usadas: el archivo pesa poco y se puede enviar con mala señal.
         return Pdf::loadView('receipt', [
