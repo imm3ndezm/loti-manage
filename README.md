@@ -173,6 +173,24 @@ Sin las tareas, la app igual calcula el recargo con la fecha de hoy.
 7. Una lectura ya pagada se corrige así: primero la corrección del pago, después la corrección de la lectura en la ficha del lote, y luego el pago de nuevo.
 8. En **Pagos** está el historial con filtros. El cobrador ve sus correcciones en **Perfil**.
 
+## Cómo revisar la fase 5
+
+Instale los dos paquetes nuevos: Laravel Excel para exportar y Recharts para las gráficas. No hay cambios en la base de datos:
+
+```powershell
+composer --working-dir=backend install
+```
+
+```powershell
+npm --prefix frontend install
+```
+
+1. Entre como `admin` o `supervisor`: el inicio es el **Panel**. Muestra lo cobrado este mes, la deuda total a hoy, los lotes con deuda y las lecturas pendientes. Tiene dos gráficas de los últimos 6 meses, facturado contra cobrado y consumo en m³, y la ronda del mes por manzana. Cada gráfica tiene una pestaña **Tabla** con los números exactos. El filtro de lotificación cambia las cifras y las gráficas.
+2. En **Reportes** están los 4: lotes con deuda, facturado contra cobrado, total cobrado y consumo por lotificación. El periodo puede ser mensual, bimestral, trimestral, 6 meses, año o entre fechas. Los periodos fijos terminan en el mes presente y lo incluyen. Lotes con deuda no usa periodo: es la deuda a hoy.
+3. Cobrado cuenta solo los pagos confirmados, en el mes en que se pagaron. Facturado es el consumo de cada mes más sus recargos, en columnas separadas.
+4. Descargue cualquier reporte con **Excel** o **PDF**. Los dos traen el periodo y los filtros que se usaron, y los mismos totales que la pantalla.
+5. Como `admin`, en **Auditoría** está quién cambió qué y cuándo, con el valor anterior y el nuevo. Se filtra por usuario, tipo de registro, acción y fechas. Nadie puede editar ni borrar estos registros.
+
 ## Producción
 
 El despliegue completo es parte de la fase 6. Lo que ya se sabe:

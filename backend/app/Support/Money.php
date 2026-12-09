@@ -11,11 +11,11 @@ class Money
     public const MAX_CENTS = 999_999_999_999;
 
     /**
-     * "12.50" pasa a 1250.
+     * "12.50" pasa a 1250. Acepta negativos, como una diferencia en un reporte.
      */
     public static function toCents(string $amount): int
     {
-        return self::digits($amount, 2);
+        return str_starts_with($amount, '-') ? -self::digits(substr($amount, 1), 2) : self::digits($amount, 2);
     }
 
     /**
@@ -23,7 +23,9 @@ class Money
      */
     public static function toDecimal(int $cents): string
     {
-        return sprintf('%d.%02d', intdiv($cents, 100), $cents % 100);
+        $abs = abs($cents);
+
+        return sprintf('%s%d.%02d', $cents < 0 ? '-' : '', intdiv($abs, 100), $abs % 100);
     }
 
     /**
@@ -39,7 +41,9 @@ class Money
      */
     public static function format(int $cents): string
     {
-        return '$'.number_format(intdiv($cents, 100)).sprintf('.%02d', $cents % 100);
+        $abs = abs($cents);
+
+        return ($cents < 0 ? '-' : '').'$'.number_format(intdiv($abs, 100)).sprintf('.%02d', $abs % 100);
     }
 
     private static function digits(string $value, int $decimals): int

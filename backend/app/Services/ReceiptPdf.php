@@ -35,9 +35,9 @@ class ReceiptPdf
     }
 
     /**
-     * El logo se guarda en WebP, que el PDF no admite: se incrusta como PNG.
+     * El logo se guarda en WebP, que el PDF no admite: se incrusta como PNG. También lo usan los reportes.
      */
-    private function logo(): ?string
+    public function logo(): ?string
     {
         $path = $this->settings->get(SettingKey::CompanyLogo);
 
