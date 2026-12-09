@@ -19,7 +19,7 @@ import ActionBar from "@/modules/collection/components/ActionBar";
 import { PAYMENT_METHODS } from "@/modules/collection/constants";
 
 /** Paso 4: forma de pago. Nada se guarda hasta confirmar el monto. */
-export default function PaymentStep({ visit, charges, onPaid, onRejected, onBack }) {
+export default function PaymentStep({ visit, correction, charges, onPaid, onRejected, onBack }) {
     const isOnline = useOnline();
     const copy = useCopy();
     // El mismo identificador en cada reintento: si la señal falla, el pago no se registra dos veces.
@@ -31,7 +31,9 @@ export default function PaymentStep({ visit, charges, onPaid, onRejected, onBack
     const [confirming, setConfirming] = useState(false);
 
     const isCash = method === "cash";
-    const total = totalCents(charges, isCash ? visit.today : paidAt || visit.today);
+    // El pago correcto de una corrección lleva la fecha del pago anulado: el error no le cobra recargo al cliente.
+    const cashDate = correction?.payment.paid_at ?? visit.today;
+    const total = totalCents(charges, isCash ? cashDate : paidAt || visit.today);
     const isComplete = isCash ? receiptNumber.trim() !== "" : reference.trim() !== "" && paidAt !== "";
 
     const mutation = useMutation({
@@ -43,6 +45,7 @@ export default function PaymentStep({ visit, charges, onPaid, onRejected, onBack
                 amount: toDecimal(total),
                 method,
                 ...(isCash ? { receipt_number: receiptNumber } : { reference_number: reference, paid_at: paidAt }),
+                ...(correction && { correction_id: correction.id }),
             }),
         onSuccess: onPaid,
         onError: (error) => {
@@ -60,7 +63,7 @@ export default function PaymentStep({ visit, charges, onPaid, onRejected, onBack
 
     return (
         <form onSubmit={submit} noValidate className="space-y-4">
-            <Alert tone="danger">{errors.amount ?? errors.charge_ids ?? errors.lot}</Alert>
+            <Alert tone="danger">{errors.amount ?? errors.charge_ids ?? errors.lot ?? errors.correction_id ?? errors.paid_at}</Alert>
             <Card>
                 <p className="text-base">{charges.map(({ period }) => formatMonth(period)).join(", ")}</p>
                 <p aria-live="polite" className="text-4xl font-semibold tabular-nums">

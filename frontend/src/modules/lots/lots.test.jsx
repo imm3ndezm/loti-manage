@@ -7,6 +7,7 @@ import * as collectionApi from "@/modules/collection/api";
 import * as customersApi from "@/modules/customers/api";
 import * as lotsApi from "@/modules/lots/api";
 import * as metersApi from "@/modules/meters/api";
+import * as paymentsApi from "@/modules/payments/api";
 import * as subdivisionsApi from "@/modules/subdivisions/api";
 import { makeCollector, makeUser, renderApp } from "@/test/render";
 
@@ -25,10 +26,19 @@ vi.mock("@/modules/customers/api", async (original) => ({
 }));
 vi.mock("@/modules/lots/api", async (original) => ({
     lotKeys: (await original()).lotKeys,
+    serviceKey: (await original()).serviceKey,
     getLots: vi.fn(),
     getLot: vi.fn(),
     updateLot: vi.fn(),
     deleteLot: vi.fn(),
+    getService: vi.fn(),
+    cutOff: vi.fn(),
+    reconnect: vi.fn(),
+    changeServiceStatus: vi.fn(),
+}));
+vi.mock("@/modules/payments/api", async (original) => ({
+    paymentKeys: (await original()).paymentKeys,
+    getPayments: vi.fn(),
 }));
 vi.mock("@/modules/subdivisions/api", async (original) => ({
     subdivisionKeys: (await original()).subdivisionKeys,
@@ -66,6 +76,16 @@ beforeEach(() => {
     lotsApi.getLots.mockResolvedValue({ data: [emptyLot], meta: { current_page: 1, last_page: 1 } });
     lotsApi.getLot.mockResolvedValue(emptyLot);
     collectionApi.getReadings.mockResolvedValue({ data: [], meta: { correctable_id: null } });
+    paymentsApi.getPayments.mockResolvedValue({ data: [], meta: { current_page: 1, last_page: 1 } });
+    lotsApi.getService.mockResolvedValue({
+        status: "active",
+        overdue_count: 0,
+        required_for_cut_off: 3,
+        debt: "0.00",
+        reconnection_fee: "5.00",
+        last_reading: 100,
+        events: [],
+    });
 });
 
 describe("lista de lotes", () => {

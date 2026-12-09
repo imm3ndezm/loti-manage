@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\Payments\CorrectPayment;
 use App\Enums\CorrectionStatus;
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CorrectionRequest;
 use App\Http\Resources\PaymentCorrectionResource;
@@ -35,6 +36,19 @@ class PaymentCorrectionController extends Controller
     public function mine(Request $request): AnonymousResourceCollection
     {
         return $this->list(PaymentCorrection::query()->where('requested_by', $request->user()->id)->orderByDesc('id'));
+    }
+
+    /**
+     * La ve quien la pidió o la oficina: la visita la necesita para registrar el pago correcto.
+     */
+    public function show(Request $request, PaymentCorrection $correction): PaymentCorrectionResource
+    {
+        abort_unless(
+            $correction->requested_by === $request->user()->id || $request->user()->hasRole(Role::Admin, Role::Supervisor),
+            Response::HTTP_FORBIDDEN,
+        );
+
+        return $this->correction($correction);
     }
 
     public function store(CorrectionRequest $request, CorrectPayment $correctPayment): JsonResponse

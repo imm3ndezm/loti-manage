@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, CircleOff, Clock, EyeOff, Gauge, Hourglass, TriangleAlert } from "lucide-react";
+import { Ban, Calculator, CircleCheck, CircleOff, Clock, EyeOff, Gauge, Hourglass, TriangleAlert } from "lucide-react";
 import LotDataBadge from "@/components/shared/LotDataBadge";
 import Badge from "@/components/ui/Badge";
 
@@ -17,6 +17,7 @@ const SERVICE = {
 const READING = {
     read: { tone: "success", icon: CircleCheck, label: "Leído" },
     unread: { tone: "warning", icon: EyeOff, label: "No se pudo leer" },
+    estimated: { tone: "info", icon: Calculator, label: "Cobro estimado" },
     pending: { tone: "neutral", icon: Gauge, label: "Por leer" },
 };
 

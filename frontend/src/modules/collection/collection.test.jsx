@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as authApi from "@/modules/auth/api";
 import { lateFeeCents, toDecimal, totalCents } from "@/modules/collection/amounts";
 import * as api from "@/modules/collection/api";
+import * as paymentsApi from "@/modules/payments/api";
 import { httpError, makeCollector, makeUser, renderApp } from "@/test/render";
 
 vi.mock("@/modules/auth/api");
@@ -19,6 +20,10 @@ vi.mock("@/modules/collection/api", async (original) => ({
     reportUnread: vi.fn(),
     registerPayment: vi.fn(),
     getReceipt: vi.fn(),
+}));
+vi.mock("@/modules/payments/api", async (original) => ({
+    paymentKeys: (await original()).paymentKeys,
+    getCorrection: vi.fn(),
 }));
 
 const charge = (id, period, amount, due_date, status) => ({
@@ -209,6 +214,37 @@ describe("visita", () => {
         expect(first).toMatchObject({ amount: "15.00", method: "transfer", reference_number: "AB1", paid_at: "2026-11-30" });
     });
 
+    it("registra el pago correcto de una corrección con la fecha del pago anulado", async () => {
+        paymentsApi.getCorrection.mockResolvedValue({
+            id: 3,
+            status: "approved",
+            replacement: null,
+            payment: { ...payment, lot: { id: 8, code: "LP-A-3" }, status: "voided", paid_at: "2026-11-20" },
+        });
+        api.getVisit.mockResolvedValue({ ...readVisit, charges: [november] });
+        api.registerPayment.mockResolvedValue({ ...payment, amount: "15.00" });
+        renderApp("/collect/9?correction=3");
+
+        expect(await screen.findByText(/En efectivo se registra con fecha/)).toBeInTheDocument();
+        await click("Cobrar");
+        // Noviembre vence el 30: con la fecha del 20 no lleva recargo.
+        await click("Continuar");
+        await userEvent.type(screen.getByLabelText("Número de recibo del talonario"), "0002");
+        await click("Cobrar $15.00");
+        await click("Registrar pago");
+
+        await waitFor(() =>
+            expect(api.registerPayment).toHaveBeenCalledWith(expect.objectContaining({ amount: "15.00", correction_id: 3 })),
+        );
+    });
+
+    it("la búsqueda conserva la corrección hasta la visita", async () => {
+        renderApp("/collect?correction=3");
+
+        expect(await screen.findByText(/Busque el lote donde va el pago correcto/)).toBeInTheDocument();
+        expect(await screen.findByRole("link", { name: /Los Pinos/ })).toHaveAttribute("href", expect.stringContaining("correction=3"));
+    });
+
     it("actualiza la deuda si el total cambió", async () => {
         api.getVisit.mockResolvedValue({ ...readVisit, charges: [december] });
         api.registerPayment.mockImplementation(async () => {
@@ -287,11 +323,20 @@ describe("visita", () => {
         await waitFor(() => expect(api.correctReading).toHaveBeenCalledWith({ readingId: 4, value: "135", note: "" }));
     });
 
-    it("no deja leer ni cobrar un lote cortado o incompleto", async () => {
+    it("no deja leer un lote cortado, pero sí cobrar su deuda", async () => {
         api.getVisit.mockResolvedValue({ ...visit, lot: { ...visit.lot, service_status: "cut_off" } });
         renderApp("/collect/9");
 
         expect(await screen.findByText("Cortado")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Ingresar lectura" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Cobrar" })).toBeEnabled();
+    });
+
+    it("no deja leer ni cobrar un lote incompleto", async () => {
+        api.getVisit.mockResolvedValue({ ...visit, lot: { ...visit.lot, owner: null, meter: null, missing: ["owner", "meter"] } });
+        renderApp("/collect/9");
+
+        expect(await screen.findByText(/le falta el propietario/)).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /Ingresar lectura|Cobrar/ })).not.toBeInTheDocument();
     });
 

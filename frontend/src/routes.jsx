@@ -14,9 +14,13 @@ import CollectorRoute from "@/modules/collection/pages/CollectorRoute";
 import LotSearch from "@/modules/collection/pages/LotSearch";
 import LotVisit from "@/modules/collection/pages/LotVisit";
 import TodayPayments from "@/modules/collection/pages/TodayPayments";
+import AlertsIndex from "@/modules/alerts/pages/AlertsIndex";
 import CustomersIndex from "@/modules/customers/pages/CustomersIndex";
 import LotShow from "@/modules/lots/pages/LotShow";
 import LotsIndex from "@/modules/lots/pages/LotsIndex";
+import CorrectionsIndex from "@/modules/payments/pages/CorrectionsIndex";
+import PaymentsIndex from "@/modules/payments/pages/PaymentsIndex";
+import VerifyTransfers from "@/modules/payments/pages/VerifyTransfers";
 import Profile from "@/modules/profile/pages/Profile";
 import Settings from "@/modules/settings/pages/Settings";
 import SubdivisionForm from "@/modules/subdivisions/pages/SubdivisionForm";
@@ -32,6 +36,10 @@ const PAGES = {
     "/subdivisions": <SubdivisionsIndex />,
     "/lots": <LotsIndex />,
     "/customers": <CustomersIndex />,
+    "/payments": <PaymentsIndex />,
+    "/payments/verify": <VerifyTransfers />,
+    "/payment-corrections": <CorrectionsIndex />,
+    "/alerts": <AlertsIndex />,
     "/settings": <Settings />,
     "/users": <UsersIndex />,
     "/profile": <Profile />,

@@ -46,6 +46,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
         // Cualquiera reporta una corrección; el cobrador, solo de lo que recibió.
         Route::post('payment-corrections', [PaymentCorrectionController::class, 'store']);
         Route::get('me/payment-corrections', [PaymentCorrectionController::class, 'mine']);
+        Route::get('payment-corrections/{correction}', [PaymentCorrectionController::class, 'show']);
 
         Route::middleware('role:admin,supervisor')->group(function () {
             Route::post('subdivisions/{subdivision}/lots', [SubdivisionController::class, 'addLots']);

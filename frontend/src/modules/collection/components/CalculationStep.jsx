@@ -6,9 +6,39 @@ import { lateFeeCents, toCents, totalCents } from "@/modules/collection/amounts"
 import ActionBar from "@/modules/collection/components/ActionBar";
 
 /** Paso 3: qué meses se pagan y cuánto es. Se elige desde el más antiguo, sin saltarse ninguno. */
-export default function CalculationStep({ visit, months, onMonthsChange, onNext, onBack }) {
+/** Lo que suma un cobro: consumo, reconexión y lo que se descontó por estimación. */
+function ChargeLines({ charge }) {
+    const reconnection = toCents(charge.reconnection_fee ?? "0");
+    const consumption = toCents(charge.amount) - reconnection;
+
+    return (
+        <>
+            {charge.is_estimated && <span className="block text-cool-steel-700">Cobro estimado</span>}
+            <span className="flex justify-between gap-2 text-cool-steel-700">
+                <span>
+                    {formatNumber(charge.consumption_m3)} m³ × {formatMoney(charge.price_per_m3)}
+                </span>
+                <span className="tabular-nums">{formatMoney(consumption / 100)}</span>
+            </span>
+            {charge.adjustment_m3 > 0 && (
+                <span className="block text-cool-steel-700">
+                    Ya se descontaron {formatNumber(charge.adjustment_m3)} m³ cobrados por estimación
+                </span>
+            )}
+            {reconnection > 0 && (
+                <span className="flex justify-between gap-2 text-cool-steel-700">
+                    Cargo de reconexión
+                    <span className="tabular-nums">{formatMoney(reconnection / 100)}</span>
+                </span>
+            )}
+        </>
+    );
+}
+
+/** payDate: la fecha con la que se calcula el recargo. Hoy, o la del pago anulado que se corrige. */
+export default function CalculationStep({ visit, payDate, months, onMonthsChange, onNext, onBack }) {
     const isOnline = useOnline();
-    const { charges, today } = visit;
+    const { charges } = visit;
 
     return (
         <div className="space-y-4">
@@ -16,7 +46,7 @@ export default function CalculationStep({ visit, months, onMonthsChange, onNext,
             <Card>
                 <p className="text-base">Total a pagar</p>
                 <p aria-live="polite" className="text-4xl font-semibold tabular-nums">
-                    {formatMoney(totalCents(charges.slice(0, months), today) / 100)}
+                    {formatMoney(totalCents(charges.slice(0, months), payDate) / 100)}
                 </p>
             </Card>
             {charges.length > 1 && (
@@ -24,7 +54,7 @@ export default function CalculationStep({ visit, months, onMonthsChange, onNext,
             )}
             <ul aria-label="Meses a pagar" className="space-y-2">
                 {charges.map((charge, index) => {
-                    const fee = lateFeeCents(charge, today);
+                    const fee = lateFeeCents(charge, payDate);
 
                     return (
                         <li key={charge.id}>
@@ -42,12 +72,7 @@ export default function CalculationStep({ visit, months, onMonthsChange, onNext,
                                         {formatMonth(charge.period)}
                                         <span className="tabular-nums">{formatMoney((toCents(charge.amount) + fee) / 100)}</span>
                                     </span>
-                                    <span className="flex justify-between gap-2 text-cool-steel-700">
-                                        <span>
-                                            {formatNumber(charge.consumption_m3)} m³ × {formatMoney(charge.price_per_m3)}
-                                        </span>
-                                        <span className="tabular-nums">{formatMoney(charge.amount)}</span>
-                                    </span>
+                                    <ChargeLines charge={charge} />
                                     {fee > 0 && (
                                         <span className="flex justify-between gap-2 text-amber-800">
                                             Recargo por atraso

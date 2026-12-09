@@ -230,6 +230,10 @@ describe('payment corrections', function () {
         $this->postJson('/api/payment-corrections', ['payment_id' => $this->payment, 'reason' => 'Otra vez'])
             ->assertJsonValidationErrors('payment_id');
         $this->getJson('/api/me/payment-corrections')->assertJsonCount(1, 'data');
+
+        $id = $this->getJson('/api/me/payment-corrections')->json('data.0.id');
+        $this->getJson("/api/payment-corrections/{$id}")->assertOk()->assertJsonPath('data.payment.paid_at', '2026-11-25');
+        switchUser($intruder)->getJson("/api/payment-corrections/{$id}")->assertForbidden();
     });
 
     it('voids only that payment, which stays visible, and the correct one keeps its date', function () {

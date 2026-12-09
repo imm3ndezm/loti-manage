@@ -5,10 +5,12 @@ import { useNavigate } from "react-router-dom";
 import Combobox from "@/components/ui/Combobox";
 import useDebounce from "@/hooks/useDebounce";
 import { collectionKeys, getCollectionLots } from "@/modules/collection/api";
+import useCorrectionLink from "@/modules/collection/useCorrectionLink";
 
 /** Busca un lote por código o cliente y abre su visita. */
 export default function LotSearchBox() {
     const navigate = useNavigate();
+    const { visitPath } = useCorrectionLink();
     const [query, setQuery] = useState("");
     const search = useDebounce(query.trim());
     const filters = { search };
@@ -33,7 +35,7 @@ export default function LotSearchBox() {
                 aria-label="Buscar lote por código o cliente"
                 placeholder="Código o cliente"
                 value={null}
-                onChange={(option) => option && navigate(`/collect/${option.value}`)}
+                onChange={(option) => option && navigate(visitPath(option.value))}
                 query={query}
                 onQueryChange={setQuery}
                 options={lots.map(({ id, code, customer }) => ({

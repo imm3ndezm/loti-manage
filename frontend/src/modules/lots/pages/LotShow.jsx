@@ -17,6 +17,8 @@ import { collectionKeys } from "@/modules/collection/api";
 import ReadingHistory from "@/modules/collection/components/ReadingHistory";
 import { deleteLot, getLot, lotKeys } from "@/modules/lots/api";
 import LotForm from "@/modules/lots/components/LotForm";
+import LotPayments from "@/modules/lots/components/LotPayments";
+import ServicePanel from "@/modules/lots/components/ServicePanel";
 import { deleteMeter } from "@/modules/meters/api";
 import MeterChangeForm from "@/modules/meters/components/MeterChangeForm";
 import MeterForm from "@/modules/meters/components/MeterForm";
@@ -167,6 +169,8 @@ export default function LotShow() {
                 )}
             </Card>
 
+            {lot.missing.length === 0 && <ServicePanel lot={lot} />}
+
             {lot.meters.length > 0 && (
                 <section className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -178,6 +182,11 @@ export default function LotShow() {
                     <ReadingHistory lot={lot} />
                 </section>
             )}
+
+            <section className="space-y-3">
+                <h2 className="text-lg font-semibold lg:text-base">Pagos</h2>
+                <LotPayments lot={lot} />
+            </section>
 
             {lot.meters.length > 1 && (
                 <section className="space-y-3">
