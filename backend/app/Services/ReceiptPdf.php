@@ -13,11 +13,13 @@ use Illuminate\Support\Facades\Storage;
  */
 class ReceiptPdf
 {
+    public const RELATIONS = ['lot.subdivision', 'customer', 'receiver', 'charges.reading', 'charges.serviceEvent'];
+
     public function __construct(private Settings $settings) {}
 
     public function make(Payment $payment): PdfDocument
     {
-        $payment->load(['lot.subdivision', 'customer', 'receiver', 'charges.reading', 'charges.serviceEvent']);
+        $payment->load(self::RELATIONS);
 
         // Incluye solo las letras usadas: el archivo pesa poco y se puede enviar con mala señal.
         return Pdf::loadView('receipt', [
