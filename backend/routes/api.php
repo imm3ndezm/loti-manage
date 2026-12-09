@@ -1,14 +1,17 @@
 <?php
 
 use App\Http\Controllers\Api\AlertController;
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CurrentUserController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MeterController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentCorrectionController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\SubdivisionController;
@@ -72,11 +75,17 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
             Route::post('lots/{lot}/cut-off', [ServiceController::class, 'cutOff']);
             Route::post('lots/{lot}/reconnection', [ServiceController::class, 'reconnect']);
             Route::post('lots/{lot}/service-status', [ServiceController::class, 'status']);
+
+            Route::get('dashboard', DashboardController::class);
+            Route::get('reports/options', [ReportController::class, 'options']);
+            Route::get('reports/{report}', [ReportController::class, 'show']);
         });
 
         Route::middleware('role:admin')->group(function () {
             Route::apiResource('subdivisions', SubdivisionController::class)->only(['store', 'update', 'destroy']);
             Route::post('subdivisions/{subdivision}/rates', [SubdivisionController::class, 'setRate']);
+
+            Route::get('audit-logs', [AuditLogController::class, 'index']);
 
             Route::get('settings', [SettingsController::class, 'show']);
             Route::patch('settings', [SettingsController::class, 'update']);
