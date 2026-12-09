@@ -40,10 +40,10 @@ class CollectionSeeder extends Seeder
      *
      * @param  list<int>  $consumptions
      */
-    private function addDebt(Lot $lot, User $collector, array $consumptions): void
+    protected function addDebt(Lot $lot, User $collector, array $consumptions, int $monthsAgo = 0): void
     {
         $rate = $lot->subdivision->rateFor(today());
-        $firstMonth = CarbonImmutable::today()->startOfMonth()->subMonths(count($consumptions));
+        $firstMonth = CarbonImmutable::today()->startOfMonth()->subMonths(count($consumptions) + $monthsAgo);
         $previous = $lot->activeMeter->initial_reading;
 
         $lot->activeMeter->update(['installed_at' => $firstMonth]);

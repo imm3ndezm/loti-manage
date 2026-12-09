@@ -81,7 +81,8 @@ class Reading extends Model
     {
         return match (true) {
             ! $this->isRead() => 'Este mes no tiene lectura. Regístrela en la visita.',
-            $this->charge->payments()->exists() => 'Este mes ya tiene un pago. La lectura no se puede corregir.',
+            $this->charge->activePayments()->exists() => 'Este mes ya tiene un pago. Para corregir la lectura, primero pida la corrección del pago.',
+            $this->lot->serviceEvents()->where('occurred_at', '>', $this->recorded_at)->whereNotNull('reading_value')->exists() => 'Después de esta lectura hubo una reconexión. La lectura no se puede corregir.',
             self::query()->where('lot_id', $this->lot_id)->where('period', '>', $this->period->toDateString())->exists() => 'Solo se puede corregir la última lectura del lote.',
             $this->meter->removed_at !== null => 'Ese medidor ya fue cambiado. La lectura no se puede corregir.',
             default => null,

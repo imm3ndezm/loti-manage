@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Banknote, FileText } from "lucide-react";
+import { Banknote } from "lucide-react";
 import { useState } from "react";
-import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import Pagination from "@/components/ui/Pagination";
@@ -14,6 +13,9 @@ import { formatDateTime, formatMoney, formatMonth } from "@/lib/format";
 import { collectionKeys, getTodayPayments } from "@/modules/collection/api";
 import ReceiptModal from "@/modules/collection/components/ReceiptModal";
 import { methodLabel } from "@/modules/collection/constants";
+import CorrectionDialog from "@/modules/payments/components/CorrectionDialog";
+import PaymentRowActions from "@/modules/payments/components/PaymentRowActions";
+import { PAYMENT_STATUSES } from "@/modules/payments/constants";
 
 const COLUMNS = [
     {
@@ -32,7 +34,7 @@ const COLUMNS = [
         key: "method",
         header: "Forma de pago",
         render: ({ method, status, receipt_number, reference_number }) =>
-            `${methodLabel(method)} ${receipt_number ?? reference_number}${status === "pending_verification" ? ", por verificar" : ""}`,
+            `${methodLabel(method)} ${receipt_number ?? reference_number}${status === "confirmed" ? "" : `, ${PAYMENT_STATUSES[status].label.toLowerCase()}`}`,
     },
     { key: "created_at", header: "Hora", render: ({ created_at }) => formatDateTime(created_at).slice(-5) },
     { key: "amount", header: "Monto", align: "right", render: ({ amount }) => <strong>{formatMoney(amount)}</strong> },
@@ -45,6 +47,7 @@ export default function TodayPayments() {
     const { user } = useAuth();
     const [page, setPage] = useState(1);
     const [receipt, setReceipt] = useState(null);
+    const [correcting, setCorrecting] = useState(null);
     const query = useQuery({
         queryKey: collectionKeys.today(page),
         queryFn: () => getTodayPayments(page),
@@ -79,20 +82,14 @@ export default function TodayPayments() {
                         columns={user.role === ROLES.COLLECTOR ? COLUMNS : [...COLUMNS, RECEIVER]}
                         rows={payments}
                         actions={(payment) => (
-                            <Button
-                                variant="ghost"
-                                icon={FileText}
-                                aria-label={`Recibo de ${payment.lot.code}`}
-                                onClick={() => setReceipt(payment)}
-                            >
-                                Recibo
-                            </Button>
+                            <PaymentRowActions payment={payment} onReceipt={setReceipt} onCorrect={setCorrecting} />
                         )}
                     />
                     <Pagination meta={meta} onPageChange={setPage} />
                 </>
             )}
             <ReceiptModal payment={receipt} onClose={() => setReceipt(null)} />
+            <CorrectionDialog payment={correcting} onClose={() => setCorrecting(null)} />
         </div>
     );
 }

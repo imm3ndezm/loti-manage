@@ -5,6 +5,7 @@ use App\Models\Charge;
 use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\ReceiptPdf;
 use App\Support\Money;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -143,10 +144,11 @@ it('keeps the debt in the lot when the owner changes', function () {
         ->deleteJson("/api/customers/{$customer->id}")->assertJsonValidationErrors('customer');
 });
 
-it('does not charge lots without service', function () {
+it('charges the debt of a cut off lot, which cannot be read', function () {
     $this->lot->forceFill(['service_status' => 'cut_off'])->save();
 
-    payCash($this->lot)->assertJsonValidationErrors('lot');
+    payCash($this->lot)->assertCreated();
+    $this->postJson("/api/lots/{$this->lot->id}/unread-reports", ['reason' => 'closed_house'])->assertJsonValidationErrors('lot');
 });
 
 it('never deletes a payment', function () {
@@ -160,7 +162,7 @@ it('creates the receipt, only for who can see the lot', function () {
     $response = $this->get("/api/payments/{$id}/receipt")->assertOk()->assertHeader('Content-Type', 'application/pdf');
     expect($response->getContent())->toStartWith('%PDF');
 
-    $payment = Payment::query()->with(['lot.subdivision', 'customer', 'receiver', 'charges.reading'])->sole();
+    $payment = Payment::query()->with(ReceiptPdf::RELATIONS)->sole();
     $this->view('receipt', ['payment' => $payment, 'company' => 'Agua Clara', 'logo' => null])
         ->assertSeeInOrder(['Agua Clara', 'Pago por verificar', $this->lot->code, 'ABC123', 'Octubre 2026', 'Diciembre 2026', '$29.50', '$0.00']);
 

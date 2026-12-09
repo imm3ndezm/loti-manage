@@ -76,10 +76,27 @@
         </tr>
         @foreach ($payment->charges as $charge)
             <tr>
-                <td>{{ ucfirst($charge->period->translatedFormat('F Y')) }}</td>
-                <td class="number">{{ number_format($charge->reading->previous_value) }}</td>
-                <td class="number">{{ number_format($charge->reading->value) }}</td>
-                <td class="number">{{ number_format($charge->consumption_m3) }} m³</td>
+                <td>
+                    {{ ucfirst($charge->period->translatedFormat('F Y')) }}
+                    @if ($charge->is_estimated)
+                        <br><span class="muted">Cobro estimado</span>
+                    @elseif ($charge->serviceEvent)
+                        <br><span class="muted">Reconexión: {{ Money::format(Money::toCents($charge->reconnection_fee)) }}</span>
+                    @endif
+                </td>
+                @if ($charge->reading?->value !== null)
+                    <td class="number">{{ number_format($charge->reading->previous_value) }}</td>
+                    <td class="number">{{ number_format($charge->reading->value) }}</td>
+                @else
+                    <td class="number">—</td>
+                    <td class="number">{{ $charge->serviceEvent ? number_format($charge->serviceEvent->reading_value) : '—' }}</td>
+                @endif
+                <td class="number">
+                    {{ number_format($charge->consumption_m3) }} m³
+                    @if ($charge->adjustment_m3 > 0)
+                        <br><span class="muted">−{{ number_format($charge->adjustment_m3) }} m³ ya estimados</span>
+                    @endif
+                </td>
                 <td class="number">{{ Money::format(Money::toCents($charge->pivot->amount)) }}</td>
                 <td class="number">{{ Money::format(Money::toCents($charge->pivot->late_fee_amount)) }}</td>
             </tr>

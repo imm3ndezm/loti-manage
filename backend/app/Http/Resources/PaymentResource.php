@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class PaymentResource extends JsonResource
 {
-    public const RELATIONS = ['lot', 'customer', 'receiver', 'charges'];
+    public const RELATIONS = ['lot', 'customer', 'receiver', 'charges', 'verifier', 'latestCorrection'];
 
     /**
      * @return array<string, mixed>
@@ -32,6 +32,11 @@ class PaymentResource extends JsonResource
             'receipt_number' => $this->receipt_number,
             'reference_number' => $this->reference_number,
             'received_by' => $this->receiver->name,
+            'received_by_id' => $this->received_by,
+            'verified_by' => $this->verifier?->name,
+            'verified_at' => $this->verified_at?->toIso8601String(),
+            'review_note' => $this->review_note,
+            'correction' => $this->latestCorrection?->only(['id', 'status']),
             'periods' => $this->charges->map(fn (Charge $charge) => $charge->period->toDateString()),
         ];
     }

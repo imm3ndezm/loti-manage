@@ -8,7 +8,9 @@ use App\Models\Lot;
 use App\Models\LotAlert;
 use App\Models\Meter;
 use App\Models\Payment;
+use App\Models\PaymentCorrection;
 use App\Models\Reading;
+use App\Models\ServiceEvent;
 use App\Models\Setting;
 use App\Models\Subdivision;
 use App\Models\SubdivisionRate;
@@ -45,7 +47,9 @@ class AppServiceProvider extends ServiceProvider
             'lot_alert' => LotAlert::class,
             'meter' => Meter::class,
             'payment' => Payment::class,
+            'payment_correction' => PaymentCorrection::class,
             'reading' => Reading::class,
+            'service_event' => ServiceEvent::class,
             'setting' => Setting::class,
             'subdivision' => Subdivision::class,
             'subdivision_rate' => SubdivisionRate::class,

@@ -52,7 +52,7 @@ class VisitController extends Controller
                 'carried' => $base->carried,
                 'last_period' => $base->lastPeriod?->toDateString(),
             ] : null,
-            'charges' => ChargeResource::collection($lot->charges()->pending()->with('reading')->orderBy('period')->get()),
+            'charges' => ChargeResource::collection($lot->charges()->unpaid()->with('reading')->orderBy('period')->get()),
             'unverified_payments' => PaymentResource::collection(
                 $lot->payments()->where('status', PaymentStatus::PendingVerification)
                     ->with(PaymentResource::RELATIONS)->orderBy('id')->get()

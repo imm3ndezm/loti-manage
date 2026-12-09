@@ -4,6 +4,7 @@ import Card from "@/components/ui/Card";
 import { ROLE_LABELS } from "@/constants/roles";
 import useAuth from "@/hooks/useAuth";
 import PasswordForm from "@/modules/auth/components/PasswordForm";
+import MyCorrections from "@/modules/profile/components/MyCorrections";
 import TwoFactorCard from "@/modules/profile/components/TwoFactorCard";
 
 export default function Profile() {
@@ -33,6 +34,7 @@ export default function Profile() {
             >
                 <PasswordForm />
             </Card>
+            <MyCorrections />
             <TwoFactorCard />
         </div>
     );

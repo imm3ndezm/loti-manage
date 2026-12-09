@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AlertController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CurrentUserController;
@@ -7,6 +8,8 @@ use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MeterController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PaymentCorrectionController;
+use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\SubdivisionController;
 use App\Http\Controllers\Api\UserController;
@@ -40,6 +43,11 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
         Route::get('collection/lots', [CollectionController::class, 'lots']);
         Route::get('collection/today', [CollectionController::class, 'today']);
 
+        // Cualquiera reporta una corrección; el cobrador, solo de lo que recibió.
+        Route::post('payment-corrections', [PaymentCorrectionController::class, 'store']);
+        Route::get('me/payment-corrections', [PaymentCorrectionController::class, 'mine']);
+        Route::get('payment-corrections/{correction}', [PaymentCorrectionController::class, 'show']);
+
         Route::middleware('role:admin,supervisor')->group(function () {
             Route::post('subdivisions/{subdivision}/lots', [SubdivisionController::class, 'addLots']);
             Route::apiResource('lots', LotController::class)->only(['update', 'destroy']);
@@ -47,6 +55,23 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
             Route::post('lots/{lot}/meter-changes', [MeterController::class, 'change']);
             Route::apiResource('meters', MeterController::class)->only(['update', 'destroy']);
             Route::apiResource('customers', CustomerController::class)->except('show');
+
+            Route::get('payments', [PaymentController::class, 'index']);
+            Route::post('payments/{payment}/verify', [PaymentController::class, 'verify']);
+            Route::post('payments/{payment}/reject', [PaymentController::class, 'reject']);
+            Route::get('payment-corrections', [PaymentCorrectionController::class, 'index']);
+            Route::post('payment-corrections/{correction}/approve', [PaymentCorrectionController::class, 'approve']);
+            Route::post('payment-corrections/{correction}/reject', [PaymentCorrectionController::class, 'reject']);
+
+            Route::get('alerts', [AlertController::class, 'index']);
+            Route::get('alerts/cut-off', [AlertController::class, 'cutOff']);
+            Route::get('alerts/{alert}/estimate', [AlertController::class, 'estimate']);
+            Route::post('alerts/{alert}/resolve', [AlertController::class, 'resolve']);
+
+            Route::get('lots/{lot}/service', [ServiceController::class, 'show']);
+            Route::post('lots/{lot}/cut-off', [ServiceController::class, 'cutOff']);
+            Route::post('lots/{lot}/reconnection', [ServiceController::class, 'reconnect']);
+            Route::post('lots/{lot}/service-status', [ServiceController::class, 'status']);
         });
 
         Route::middleware('role:admin')->group(function () {

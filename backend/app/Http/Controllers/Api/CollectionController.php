@@ -74,7 +74,7 @@ class CollectionController extends Controller
             ->visibleTo($request->user())
             ->with(['subdivision', 'owner', 'payer', 'activeMeter', 'currentReading'])
             ->withCount([
-                'charges as pending_count' => fn ($query) => $query->pending(),
+                'charges as pending_count' => fn ($query) => $query->unpaid(),
                 'charges as overdue_count' => fn ($query) => $query->overdue(),
             ])
             ->withExists(['charges as has_unverified_payment' => fn ($query) => $query->where('status', ChargeStatus::PendingVerification)])

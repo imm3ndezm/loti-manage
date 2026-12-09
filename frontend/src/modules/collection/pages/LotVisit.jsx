@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CloudOff } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import QueryStatus from "@/components/ui/QueryStatus";
@@ -18,6 +18,7 @@ import PaymentStep from "@/modules/collection/components/PaymentStep";
 import ReadingStep from "@/modules/collection/components/ReadingStep";
 import ReceiptStep from "@/modules/collection/components/ReceiptStep";
 import UnreadStep from "@/modules/collection/components/UnreadStep";
+import { getCorrection, paymentKeys } from "@/modules/payments/api";
 
 const STEPS = { details: "Datos", reading: "Lectura", calculation: "Cálculo", payment: "Cobro", receipt: "Recibo" };
 
@@ -55,7 +56,7 @@ function StepHeader({ code, step }) {
     );
 }
 
-function Visit({ lotId }) {
+function Visit({ lotId, correctionId }) {
     const queryClient = useQueryClient();
     const [step, setStep] = useState("details");
     const [months, setMonths] = useState(Infinity); // meses a pagar, desde el más antiguo
@@ -70,6 +71,21 @@ function Visit({ lotId }) {
         refetchOnReconnect: false,
     });
     const visit = query.data;
+    // Pago correcto de una corrección aprobada que todavía no lo tiene.
+    const correctionQuery = useQuery({
+        queryKey: paymentKeys.correction(correctionId),
+        queryFn: () => getCorrection(correctionId),
+        enabled: Boolean(correctionId),
+    });
+    const correction =
+        correctionQuery.data?.status === "approved" && !correctionQuery.data.replacement ? correctionQuery.data : null;
+    const correctionError = !correctionId
+        ? null
+        : correctionQuery.isError
+          ? "No se pudo cargar la corrección."
+          : correctionQuery.data && !correction
+            ? "Esta corrección ya no espera un pago."
+            : null;
 
     // Con llaves: en los navegadores nuevos scrollTo devuelve una promesa y React no la acepta.
     useEffect(() => {
@@ -83,6 +99,10 @@ function Visit({ lotId }) {
                 <ReceiptStep payment={payment} />
             </div>
         );
+    }
+
+    if (correctionId && correctionQuery.isPending) {
+        return <QueryStatus query={correctionQuery} loadingLabel="Cargando corrección" errorMessage="" />;
     }
 
     if (!visit) {
@@ -143,7 +163,7 @@ function Visit({ lotId }) {
             )}
             <StepHeader code={visit.lot.code} step={current} />
             <motion.div key={current} initial={fade.initial} animate={fade.animate}>
-                {current === "details" && <DetailsStep visit={visit} onStep={openStep} />}
+                {current === "details" && <DetailsStep visit={visit} correction={correction} correctionError={correctionError} onStep={openStep} />}
                 {current === "reading" && (
                     <ReadingStep
                         visit={visit}
@@ -163,6 +183,7 @@ function Visit({ lotId }) {
                 {current === "calculation" && (
                     <CalculationStep
                         visit={visit}
+                        payDate={correction?.payment.paid_at ?? visit.today}
                         months={selected}
                         onMonthsChange={setMonths}
                         onNext={() => setStep("payment")}
@@ -172,12 +193,17 @@ function Visit({ lotId }) {
                 {current === "payment" && (
                     <PaymentStep
                         visit={visit}
+                        correction={correction}
                         charges={charges.slice(0, selected)}
                         onPaid={(paid) => {
                             setPayment(paid);
                             refresh();
+                            queryClient.invalidateQueries({ queryKey: paymentKeys.all });
                         }}
-                        onRejected={refresh}
+                        onRejected={() => {
+                            refresh();
+                            queryClient.invalidateQueries({ queryKey: paymentKeys.all });
+                        }}
                         onBack={() => setStep("calculation")}
                     />
                 )}
@@ -189,6 +215,7 @@ function Visit({ lotId }) {
 /** Visita a un lote en una sola pantalla: datos, lectura, cálculo, cobro y recibo. */
 export default function LotVisit() {
     const { lotId } = useParams();
+    const [params] = useSearchParams();
 
-    return <Visit key={lotId} lotId={lotId} />;
+    return <Visit key={lotId} lotId={lotId} correctionId={params.get("correction")} />;
 }

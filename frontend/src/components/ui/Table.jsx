@@ -39,7 +39,8 @@ export default function Table({ caption, columns, rows, rowKey = (row) => row.id
     }
 
     return (
-        <div className="overflow-x-auto rounded-md border border-cool-steel-200 bg-white">
+        // relative: el texto sr-only de la tabla no se sale del contenedor con scroll.
+        <div className="relative overflow-x-auto rounded-md border border-cool-steel-200 bg-white">
             <table className="w-full text-sm">
                 <caption className="sr-only">{caption}</caption>
                 <thead className="bg-cool-steel-50 text-xs font-medium text-cool-steel-600 uppercase">

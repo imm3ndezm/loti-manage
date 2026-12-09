@@ -42,6 +42,8 @@ class PaymentRequest extends FormRequest
             'receipt_number' => [$cash, 'required', 'string', 'max:30'],
             'reference_number' => [$transfer, 'bail', 'required', 'string', 'max:50', 'regex:/\A[A-Z0-9][A-Z0-9.\/-]*\z/'],
             'paid_at' => [$transfer, ...MeterRequest::pastDateRules()],
+            // El pago correcto de una corrección aprobada.
+            'correction_id' => ['nullable', 'integer'],
         ];
     }
 }

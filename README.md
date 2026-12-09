@@ -132,6 +132,47 @@ El botón para compartir el PDF por WhatsApp aparece solo si el navegador puede 
 
 Verificar transferencias, corregir pagos, alertas y cortes son de la fase 4. Las pantallas de otras fases dicen "Disponible próximamente".
 
+## Cómo revisar la fase 4
+
+Agregue las tablas nuevas y los datos de ejemplo de esta fase. No se borra nada:
+
+```powershell
+php backend/artisan migrate
+```
+
+```powershell
+php backend/artisan db:seed --class=SupervisionSeeder
+```
+
+En Los Pinos, LP-A-4 (Ana Beatriz Flores) debe 3 meses vencidos y LP-A-5 (Carlos Ernesto Ruiz) lleva 2 meses sin leer, con lectura urgente.
+
+Dos tareas corren solas cada día: a las 00:05 marcan los cobros vencidos y a las 00:10 levantan las alertas de lectura urgente. Correrlas dos veces no duplica recargos ni alertas. En su computadora, déjelas corriendo en otra terminal:
+
+```powershell
+php backend/artisan schedule:work
+```
+
+O córralas una vez a mano:
+
+```powershell
+php backend/artisan charges:mark-overdue
+```
+
+```powershell
+php backend/artisan alerts:raise-urgent
+```
+
+Sin las tareas, la app igual calcula el recargo con la fecha de hoy.
+
+1. Como `supervisor`, abra **Alertas**. En **Lectura urgente**, LP-A-5 ofrece **Ir a leer** o **Cobrar estimado**. El estimado muestra el promedio de los meses con lectura real antes de autorizarlo. Con la siguiente lectura real se descuentan los m³ estimados; si sobran, se descuentan de los meses siguientes.
+2. En **Para corte** está LP-A-4. Ábralo y use **Registrar corte**. Mientras esté cortado no se lee ni tiene cobros o recargos nuevos.
+3. Como `cobrador`, cobre toda la deuda de LP-A-4 en la visita. Después, como `supervisor`, use **Registrar reconexión** con la lectura del medidor: se crea un cobro con los m³ desde la última lectura más el cargo de reconexión, que se cobra en la visita como cualquier mes.
+4. **Dejar sin servicio** y **Restablecer servicio** piden un motivo. Solo la oficina registra corte, reconexión y "sin servicio".
+5. Registre una transferencia como `cobrador`. Como `supervisor`, en **Verificar transferencias**, confírmela o recházela con un motivo. Si se rechaza, sus meses vuelven a deberse.
+6. Para un pago equivocado, use **Pedir corrección** en **Cobros de hoy**, en **Pagos** o en la ficha del lote. En **Correcciones**, la oficina la aprueba o la rechaza. Al aprobarla, el pago queda anulado pero visible, y sus meses vuelven a deberse. **Registrar el pago correcto** abre la búsqueda del lote, y el pago lleva la fecha del pago anulado, sin recargo por el error.
+7. Una lectura ya pagada se corrige así: primero la corrección del pago, después la corrección de la lectura en la ficha del lote, y luego el pago de nuevo.
+8. En **Pagos** está el historial con filtros. El cobrador ve sus correcciones en **Perfil**.
+
 ## Producción
 
 El despliegue completo es parte de la fase 6. Lo que ya se sabe:
